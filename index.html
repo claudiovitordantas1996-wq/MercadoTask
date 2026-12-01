@@ -1048,6 +1048,12 @@
             </div>
           </div>
 
+          <!-- Local da Compra editável na lista ativa -->
+          <div class="flex items-center gap-2 flex-wrap" style="margin-bottom: 16px; padding: 10px 12px; background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);">
+            <label class="form-label" for="editor-store-input" style="white-space: nowrap; margin: 0;">📍 Local da Compra:</label>
+            <input type="text" id="editor-store-input" class="form-input" list="known-stores-datalist" style="flex: 1; min-width: 200px; min-height: 36px; padding: 6px 10px;" placeholder="Digite o supermercado ou loja..." onchange="handleActiveListStoreChange(this.value)">
+          </div>
+
           <!-- Formulário de Adição Rápida de Item -->
           <form id="add-item-form" class="add-item-grid" onsubmit="handleAddItem(event)" style="margin-bottom: 18px;">
             <div class="form-group span-2">
@@ -1121,7 +1127,10 @@
           <div class="shop-sticky-bar">
             <div class="flex items-center justify-between flex-wrap gap-3">
               <div>
-                <div class="text-xs text-muted">Total no Carrinho</div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs text-muted">Total no Carrinho</span>
+                  <span id="shop-store-badge" class="badge badge-amber hidden"></span>
+                </div>
                 <div id="shop-cart-total" style="font-size: 1.55rem; font-weight: 800; color: var(--accent-emerald);">R$ 0,00</div>
               </div>
               <div class="flex gap-4 flex-wrap">
@@ -1275,7 +1284,8 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="new-list-store">Local da Compra (Supermercado / Loja)</label>
-          <input type="text" id="new-list-store" class="form-input" placeholder="Ex: Supermercado BH, Atacadão (opcional)">
+          <input type="text" id="new-list-store" class="form-input" list="known-stores-datalist" placeholder="Ex: Supermercado BH, Atacadão, Carrefour">
+          <datalist id="known-stores-datalist"></datalist>
         </div>
         <div class="form-group">
           <label class="form-label" for="new-list-month">Mês de Referência</label>
@@ -2240,6 +2250,23 @@ function jsonOut_(obj) {
       userData.history.forEach(h => (h.items || []).forEach(i => names.add(i.name)));
       userData.lists.forEach(l => (l.items || []).forEach(i => names.add(i.name)));
       datalist.innerHTML = Array.from(names).sort().map(n => `<option value="${escapeHTML(n)}"></option>`).join('');
+
+      const storesDatalist = document.getElementById('known-stores-datalist');
+      if (storesDatalist) {
+        const stores = new Set();
+        userData.history.forEach(h => { if (h.store) stores.add(h.store); });
+        userData.lists.forEach(l => { if (l.store) stores.add(l.store); });
+        storesDatalist.innerHTML = Array.from(stores).sort().map(s => `<option value="${escapeHTML(s)}"></option>`).join('');
+      }
+    }
+
+    function handleActiveListStoreChange(value) {
+      const active = getActiveList();
+      if (!active) return;
+      active.store = value.trim();
+      saveUserData();
+      renderListsView();
+      showToast(active.store ? `Local atualizado para "${active.store}".` : 'Local da compra removido.');
     }
 
     function renderListsView() {
@@ -2302,6 +2329,8 @@ function jsonOut_(obj) {
       } else {
         storeBadge.classList.add('hidden');
       }
+      const storeInput = document.getElementById('editor-store-input');
+      if (storeInput) storeInput.value = active.store || '';
       document.getElementById('editor-list-budget').textContent = `Orçamento: ${formatBRL(active.budget)}`;
       document.getElementById('editor-list-summary').textContent = `${active.items.length} produto(s) planejado(s)`;
 
@@ -2490,6 +2519,16 @@ function jsonOut_(obj) {
       selector.innerHTML = userData.lists.map(l =>
         `<option value="${l.id}" ${l.id === active.id ? 'selected' : ''}>${escapeHTML(l.name)} (${formatMonthRef(l.monthRef)})</option>`
       ).join('');
+
+      const shopStoreBadge = document.getElementById('shop-store-badge');
+      if (shopStoreBadge) {
+        if (active.store) {
+          shopStoreBadge.textContent = `📍 ${active.store}`;
+          shopStoreBadge.classList.remove('hidden');
+        } else {
+          shopStoreBadge.classList.add('hidden');
+        }
+      }
 
       updateShopLiveTotals();
 
