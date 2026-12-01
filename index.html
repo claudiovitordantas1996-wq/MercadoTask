@@ -1483,6 +1483,7 @@ function doPost(e) {
 
     if (action === 'loadUserData') {
       var userId = String(payload.userId);
+      var tz = ss.getSpreadsheetTimeZone();
       var lists = getRows_(ss.getSheetByName('Listas'))
         .filter(function(r) { return String(r.userId) === userId; })
         .map(function(r) {
@@ -1490,7 +1491,7 @@ function doPost(e) {
             id: String(r.id),
             name: String(r.name),
             store: String(r.store || ''),
-            monthRef: String(r.monthRef),
+            monthRef: formatSheetDate_(r.monthRef, tz, 'yyyy-MM'),
             budget: Number(r.budget) || 0,
             createdAt: String(r.createdAt || ''),
             items: []
@@ -1523,8 +1524,8 @@ function doPost(e) {
           return {
             id: String(r.id),
             listName: String(r.listName),
-            monthRef: String(r.monthRef),
-            date: String(r.date),
+            monthRef: formatSheetDate_(r.monthRef, tz, 'yyyy-MM'),
+            date: formatSheetDate_(r.date, tz, 'yyyy-MM-dd'),
             store: String(r.store),
             total: Number(r.total) || 0,
             items: parsedItems
@@ -1610,12 +1611,12 @@ function replaceUserRows_(sheet, expectedHeaders, userId, newRows) {
       });
     });
 
-  var finalRows = [expectedHeaders].concat(keptRows).concat(newRows);
-  sheet.clearContents();
-  if (finalRows.length > 0) {
-    sheet.getRange(1, 1, finalRows.length, expectedHeaders.length).setValues(finalRows);
-    sheet.getRange(1, 1, 1, expectedHeaders.length).setFontWeight('bold');
+function formatSheetDate_(val, tz, pattern) {
+  if (!val) return '';
+  if (val instanceof Date) {
+    return Utilities.formatDate(val, tz, pattern);
   }
+  return String(val);
 }
 
 function jsonOut_(obj) {
@@ -1829,17 +1830,43 @@ function jsonOut_(obj) {
       return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     }
 
+    function normalizeMonthRef(ym) {
+      if (!ym) return '';
+      const str = String(ym).trim();
+      const ymMatch = str.match(/^(\d{4})-(\d{2})(?:-\d{2})?/);
+      if (ymMatch) return `${ymMatch[1]}-${ymMatch[2]}`;
+      const parsed = new Date(str);
+      if (!isNaN(parsed.getTime())) {
+        return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}`;
+      }
+      return str;
+    }
+
+    function normalizeISODate(val) {
+      if (!val) return '';
+      const str = String(val).trim();
+      const isoMatch = str.match(/^(\d{4}-\d{2}-\d{2})/);
+      if (isoMatch) return isoMatch[1];
+      const parsed = new Date(str);
+      if (!isNaN(parsed.getTime())) {
+        return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}-${String(parsed.getDate()).padStart(2, '0')}`;
+      }
+      return str;
+    }
+
     function formatMonthRef(ym) {
-      if (!ym || !ym.includes('-')) return ym || '—';
-      const [year, month] = ym.split('-');
+      const normalized = normalizeMonthRef(ym);
+      if (!normalized || !/^\d{4}-\d{2}$/.test(normalized)) return normalized || '—';
+      const [year, month] = normalized.split('-');
       const idx = parseInt(month, 10) - 1;
       return `${MONTH_NAMES_SHORT[idx] || month}/${year}`;
     }
 
     function formatDateBR(isoDate) {
-      if (!isoDate) return '—';
-      const parts = isoDate.split('-');
-      if (parts.length !== 3) return isoDate;
+      const normalized = normalizeISODate(isoDate);
+      if (!normalized) return '—';
+      const parts = normalized.split('-');
+      if (parts.length !== 3) return normalized;
       return `${parts[2]}/${parts[1]}/${parts[0]}`;
     }
 
@@ -1918,17 +1945,16 @@ function jsonOut_(obj) {
 
     /* ==========================================================================
        PERSISTÊNCIA LOCAL + SINCRONIZAÇÃO GOOGLE SHEETS
-       ========================================================================== */
-    function getStoredUsers() {
-      try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]');
-      } catch {
-        return [];
-      }
-    }
-
-    function saveStoredUsers(users) {
-      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+    function sanitizeUserData() {
+      userData.lists = (userData.lists || []).map(l => ({
+        ...l,
+        monthRef: normalizeMonthRef(l.monthRef) || getCurrentMonthISO()
+      }));
+      userData.history = (userData.history || []).map(h => ({
+        ...h,
+        monthRef: normalizeMonthRef(h.monthRef) || normalizeMonthRef(h.date) || getCurrentMonthISO(),
+        date: normalizeISODate(h.date)
+      }));
     }
 
     function loadUserData(userId) {
@@ -1941,6 +1967,7 @@ function jsonOut_(obj) {
             history: Array.isArray(parsed.history) ? parsed.history : [],
             activeListId: parsed.activeListId || (parsed.lists?.[0]?.id || null)
           };
+          sanitizeUserData();
           return;
         }
       } catch {
@@ -2112,6 +2139,7 @@ function jsonOut_(obj) {
           if (res.data) {
             userData.lists = res.data.lists || [];
             userData.history = res.data.history || [];
+            sanitizeUserData();
             if (!userData.lists.some(l => l.id === userData.activeListId)) {
               userData.activeListId = userData.lists[0]?.id || null;
             }
@@ -2227,7 +2255,8 @@ function jsonOut_(obj) {
       const active = getActiveList();
       if (!active) return;
 
-      const [y, m] = (active.monthRef || getCurrentMonthISO()).split('-').map(Number);
+      const baseMonth = normalizeMonthRef(active.monthRef) || getCurrentMonthISO();
+      const [y, m] = baseMonth.split('-').map(Number);
       const nextDate = new Date(y, m, 1); // m já é 1-based, então vira próximo mês
       const nextMonthRef = `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, '0')}`;
 
