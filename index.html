@@ -1379,8 +1379,14 @@
 
       <div class="step-list">
         <div><strong>1.</strong> Crie uma nova planilha em <strong>sheets.new</strong> e abra <strong>Extensões → Apps Script</strong>.</div>
-        <div><strong>2.</strong> Apague o código existente, cole o script abaixo (ele cria as 4 abas automaticamente) e salve.</div>
-        <div><strong>3.</strong> Clique em <strong>Implantar → Nova implantação → App da Web</strong>. Em <em>"Quem pode acessar"</em>, selecione <strong>Qualquer pessoa</strong>, autorize e cole a URL gerada abaixo.</div>
+        <div><strong>2.</strong> Apague o código existente, cole o script abaixo (ele cria e atualiza as 4 abas automaticamente) e salve.</div>
+        <div><strong>3.</strong> Clique em <strong>Implantar → Nova implantação → App da Web</strong> (ou em <em>Gerenciar implantações → Editar → Nova versão</em> se estiver atualizando). Em <em>"Quem pode acessar"</em>, selecione <strong>Qualquer pessoa</strong> e cole a URL abaixo.</div>
+      </div>
+
+      <!-- Diagnóstico de erro de sincronização (exibido apenas quando houver falha) -->
+      <div id="sheets-error-banner" class="hidden" style="margin-bottom: 14px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--accent-coral-soft); border: 1px solid rgba(244, 63, 94, 0.35); color: var(--accent-coral); font-size: 0.82rem;">
+        <div class="font-bold" style="margin-bottom: 4px;">Último erro de sincronização:</div>
+        <div id="sheets-error-details" style="word-break: break-word;"></div>
       </div>
 
       <div class="form-group" style="margin-bottom: 14px;">
@@ -1393,7 +1399,10 @@
         </div>
         <div class="flex items-center justify-between flex-wrap gap-2" style="margin-top: 6px;">
           <span class="text-xs text-muted">Você pode desconectar a qualquer momento para usar apenas armazenamento local.</span>
-          <button type="button" class="btn btn-danger btn-sm" onclick="disconnectSheetsUrl()">Desconectar</button>
+          <div class="flex gap-2">
+            <button type="button" id="btn-retry-sync" class="btn btn-secondary btn-sm hidden" onclick="retryManualSync()">Tentar Sincronizar</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="disconnectSheetsUrl()">Desconectar</button>
+          </div>
         </div>
       </div>
 
@@ -1425,8 +1434,15 @@
     // Código completo do Google Apps Script pronto para colar no editor do Google Sheets
     const APPS_SCRIPT_TEMPLATE = `/**
  * MercadoTrack - Backend Google Sheets (Apps Script)
- * Cria automaticamente as abas: Usuarios, Listas, Itens, Historico
+ * Cria e migra automaticamente as abas: Usuarios, Listas, Itens, Historico
  */
+var SHEET_SCHEMAS = {
+  'Usuarios': ['id', 'name', 'email', 'passwordHash', 'createdAt'],
+  'Listas': ['id', 'userId', 'name', 'store', 'monthRef', 'budget', 'createdAt'],
+  'Itens': ['id', 'listId', 'userId', 'name', 'category', 'qty', 'unit', 'inCart', 'unitPrice'],
+  'Historico': ['id', 'userId', 'listName', 'monthRef', 'date', 'store', 'total', 'itemsJson']
+};
+
 function doPost(e) {
   var lock = LockService.getScriptLock();
   lock.tryLock(10000);
@@ -1525,7 +1541,7 @@ function doPost(e) {
       var listRows = (data.lists || []).map(function(l) {
         return [l.id, userId, l.name, l.store || '', l.monthRef, Number(l.budget) || 0, l.createdAt || ''];
       });
-      replaceUserRows_(ss.getSheetByName('Listas'), userId, 1, listRows);
+      replaceUserRows_(ss.getSheetByName('Listas'), SHEET_SCHEMAS['Listas'], userId, listRows);
 
       var itemRows = [];
       (data.lists || []).forEach(function(l) {
@@ -1537,7 +1553,7 @@ function doPost(e) {
           ]);
         });
       });
-      replaceUserRows_(ss.getSheetByName('Itens'), userId, 2, itemRows);
+      replaceUserRows_(ss.getSheetByName('Itens'), SHEET_SCHEMAS['Itens'], userId, itemRows);
 
       var histRows = (data.history || []).map(function(h) {
         return [
@@ -1545,7 +1561,7 @@ function doPost(e) {
           h.store, Number(h.total) || 0, JSON.stringify(h.items || [])
         ];
       });
-      replaceUserRows_(ss.getSheetByName('Historico'), userId, 1, histRows);
+      replaceUserRows_(ss.getSheetByName('Historico'), SHEET_SCHEMAS['Historico'], userId, histRows);
 
       return jsonOut_({ ok: true });
     }
@@ -1559,18 +1575,15 @@ function doPost(e) {
 }
 
 function ensureSheets_(ss) {
-  var schemas = {
-    'Usuarios': ['id', 'name', 'email', 'passwordHash', 'createdAt'],
-    'Listas': ['id', 'userId', 'name', 'store', 'monthRef', 'budget', 'createdAt'],
-    'Itens': ['id', 'listId', 'userId', 'name', 'category', 'qty', 'unit', 'inCart', 'unitPrice'],
-    'Historico': ['id', 'userId', 'listName', 'monthRef', 'date', 'store', 'total', 'itemsJson']
-  };
-  Object.keys(schemas).forEach(function(name) {
+  Object.keys(SHEET_SCHEMAS).forEach(function(name) {
     var sheet = ss.getSheetByName(name);
     if (!sheet) {
       sheet = ss.insertSheet(name);
-      sheet.appendRow(schemas[name]);
-      sheet.getRange(1, 1, 1, schemas[name].length).setFontWeight('bold');
+      sheet.appendRow(SHEET_SCHEMAS[name]);
+      sheet.getRange(1, 1, 1, SHEET_SCHEMAS[name].length).setFontWeight('bold');
+    } else if (sheet.getLastRow() === 0) {
+      sheet.appendRow(SHEET_SCHEMAS[name]);
+      sheet.getRange(1, 1, 1, SHEET_SCHEMAS[name].length).setFontWeight('bold');
     }
   });
 }
@@ -1586,14 +1599,22 @@ function getRows_(sheet) {
   });
 }
 
-function replaceUserRows_(sheet, userId, userColIdx, newRows) {
-  var values = sheet.getDataRange().getValues();
-  var headers = values[0];
-  var kept = values.slice(1).filter(function(r) { return String(r[userColIdx]) !== userId; });
-  var finalRows = [headers].concat(kept).concat(newRows);
+// Reconstrói a aba sempre respeitando o esquema atual (evita erro se novas colunas forem adicionadas)
+function replaceUserRows_(sheet, expectedHeaders, userId, newRows) {
+  var existingObjs = getRows_(sheet);
+  var keptRows = existingObjs
+    .filter(function(obj) { return String(obj.userId) !== userId; })
+    .map(function(obj) {
+      return expectedHeaders.map(function(h) {
+        return obj[h] !== undefined && obj[h] !== null ? obj[h] : '';
+      });
+    });
+
+  var finalRows = [expectedHeaders].concat(keptRows).concat(newRows);
   sheet.clearContents();
   if (finalRows.length > 0) {
-    sheet.getRange(1, 1, finalRows.length, headers.length).setValues(finalRows);
+    sheet.getRange(1, 1, finalRows.length, expectedHeaders.length).setValues(finalRows);
+    sheet.getRange(1, 1, 1, expectedHeaders.length).setFontWeight('bold');
   }
 }
 
@@ -1610,16 +1631,17 @@ function jsonOut_(obj) {
     };
     let currentView = 'lists';
     let sheetsSyncTimer = null;
+    let lastSyncError = '';
 
     /* ==========================================================================
-       CLIENTE GOOGLE SHEETS API & HASH SHA-256
+       INTEGRAÇÃO GOOGLE SHEETS (APPS SCRIPT) & CRIPTOGRAFIA SHA-256
        ========================================================================== */
     function getSheetsUrl() {
       return (localStorage.getItem(STORAGE_KEYS.SHEETS_URL) || '').trim();
     }
 
     function isSheetsConfigured() {
-      return Boolean(getSheetsUrl());
+      return getSheetsUrl().length > 0;
     }
 
     async function hashPasswordSHA256(plainText) {
@@ -1703,36 +1725,67 @@ function jsonOut_(obj) {
     function openSheetsConfigModal() {
       document.getElementById('sheets-webapp-url').value = getSheetsUrl();
       document.getElementById('apps-script-code-preview').textContent = APPS_SCRIPT_TEMPLATE;
+      updateSheetsErrorBanner();
       updateSyncStatusUI();
       openModal('modal-sheets-config');
     }
 
+    function updateSheetsErrorBanner() {
+      const banner = document.getElementById('sheets-error-banner');
+      const details = document.getElementById('sheets-error-details');
+      const retryBtn = document.getElementById('btn-retry-sync');
+      if (lastSyncError) {
+        details.textContent = lastSyncError;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+      if (retryBtn) {
+        retryBtn.classList.toggle('hidden', !currentUser || !isSheetsConfigured());
+      }
+    }
+
+    async function retryManualSync() {
+      if (!currentUser || !isSheetsConfigured()) return;
+      updateSyncStatusUI('syncing');
+      const ok = await pushUserDataToSheets();
+      updateSheetsErrorBanner();
+      if (ok) {
+        showToast('Dados sincronizados com o Google Sheets!');
+      }
+    }
+
+    function disconnectSheetsUrl() {
+      localStorage.removeItem(STORAGE_KEYS.SHEETS_URL);
+      document.getElementById('sheets-webapp-url').value = '';
+      lastSyncError = '';
+      updateSheetsErrorBanner();
+      updateSyncStatusUI('idle');
+      showToast('Google Sheets desconectado. Usando armazenamento local.');
+    }
+
     async function testAndSaveSheetsUrl() {
       const input = document.getElementById('sheets-webapp-url');
+      const btn = document.getElementById('btn-test-sheets');
       const url = input.value.trim();
 
-      if (!url) {
-        showToast('Cole a URL do Web App do Google Apps Script primeiro.', 'warning');
+      if (!url || !url.startsWith('http')) {
+        showToast('Informe uma URL válida do Google Apps Script (https://script.google.com/...).', 'warning');
         return;
       }
-
-      if (!url.startsWith('https://script.google.com/')) {
-        showToast('A URL deve começar com https://script.google.com/...', 'warning');
-        return;
-      }
-
-      const btn = document.getElementById('btn-test-sheets');
-      btn.disabled = true;
-      btn.textContent = 'Testando...';
 
       const prevUrl = getSheetsUrl();
       localStorage.setItem(STORAGE_KEYS.SHEETS_URL, url);
+      btn.disabled = true;
+      btn.textContent = 'Testando...';
       updateSyncStatusUI('syncing');
 
       try {
         const res = await callSheetsAPI({ action: 'ping' });
+        lastSyncError = '';
         updateSyncStatusUI('connected');
-        showToast(`Conectado com sucesso à planilha "${res.sheetName || 'Google Sheets'}"!`);
+        updateSheetsErrorBanner();
+        showToast(`Conectado à planilha "${res.sheetName || 'Google Sheets'}"!`);
 
         if (currentUser) {
           await pushUserDataToSheets();
@@ -1743,19 +1796,14 @@ function jsonOut_(obj) {
         } else {
           localStorage.removeItem(STORAGE_KEYS.SHEETS_URL);
         }
-        updateSyncStatusUI('error');
-        showToast(`Falha ao conectar: ${err.message}`, 'error');
+        lastSyncError = err && err.message ? err.message : String(err);
+        updateSyncStatusUI(prevUrl ? 'error' : 'idle');
+        updateSheetsErrorBanner();
+        showToast(`Falha ao conectar: ${lastSyncError}`, 'error');
       } finally {
         btn.disabled = false;
         btn.textContent = 'Testar & Salvar';
       }
-    }
-
-    function disconnectSheetsUrl() {
-      localStorage.removeItem(STORAGE_KEYS.SHEETS_URL);
-      document.getElementById('sheets-webapp-url').value = '';
-      updateSyncStatusUI('idle');
-      showToast('Google Sheets desconectado. Usando armazenamento local.');
     }
 
     function copyAppsScriptCode() {
@@ -1915,7 +1963,7 @@ function jsonOut_(obj) {
     }
 
     async function pushUserDataToSheets() {
-      if (!currentUser || !isSheetsConfigured()) return;
+      if (!currentUser || !isSheetsConfigured()) return false;
       try {
         await callSheetsAPI({
           action: 'syncUserData',
@@ -1925,10 +1973,17 @@ function jsonOut_(obj) {
             history: userData.history
           }
         });
+        lastSyncError = '';
         updateSyncStatusUI('connected');
-      } catch {
+        updateSheetsErrorBanner();
+        return true;
+      } catch (err) {
+        lastSyncError = err && err.message ? err.message : String(err);
+        console.error('Erro ao sincronizar com Google Sheets:', err);
         updateSyncStatusUI('error');
-        showToast('Alterações salvas localmente, mas houve falha ao sincronizar com Google Sheets.', 'warning');
+        updateSheetsErrorBanner();
+        showToast(`Falha ao sincronizar com Sheets: ${lastSyncError}`, 'error');
+        return false;
       }
     }
 
