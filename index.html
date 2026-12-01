@@ -1443,6 +1443,12 @@ var SHEET_SCHEMAS = {
   'Historico': ['id', 'userId', 'listName', 'monthRef', 'date', 'store', 'total', 'itemsJson']
 };
 
+function doGet() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  ensureSheets_(ss);
+  return jsonOut_({ ok: true, status: 'online', sheetName: ss.getName() });
+}
+
 function doPost(e) {
   var lock = LockService.getScriptLock();
   lock.tryLock(10000);
@@ -1611,6 +1617,14 @@ function replaceUserRows_(sheet, expectedHeaders, userId, newRows) {
       });
     });
 
+  var finalRows = [expectedHeaders].concat(keptRows, newRows);
+  sheet.clearContents();
+  if (finalRows.length > 0) {
+    sheet.getRange(1, 1, finalRows.length, expectedHeaders.length).setValues(finalRows);
+    sheet.getRange(1, 1, 1, expectedHeaders.length).setFontWeight('bold');
+  }
+}
+
 function formatSheetDate_(val, tz, pattern) {
   if (!val) return '';
   if (val instanceof Date) {
@@ -1665,17 +1679,32 @@ function jsonOut_(obj) {
       const url = getSheetsUrl();
       if (!url) throw new Error('URL do Google Sheets não configurada.');
 
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      });
+      let response;
+      try {
+        response = await fetch(url, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+      } catch {
+        throw new Error(
+          'Erro de CORS / Rede (Failed to fetch). No Apps Script, verifique: 1) Código atualizado e salvo; 2) Implantar → Gerenciar implantações → Editar → Nova versão; 3) "Executar como: Eu" e "Quem pode acessar: Qualquer pessoa".'
+        );
+      }
 
       if (!response.ok) {
         throw new Error(`Erro HTTP ${response.status} ao comunicar com Google Sheets.`);
       }
 
-      const json = await response.json();
+      const text = await response.text();
+      let json;
+      try {
+        json = JSON.parse(text);
+      } catch {
+        throw new Error('A URL não retornou JSON válido. Confirme se a implantação está configurada para "Qualquer pessoa" e se a URL termina em /exec.');
+      }
+
       if (!json.ok) {
         throw new Error(json.error || 'Erro retornado pela planilha.');
       }
@@ -1945,6 +1974,19 @@ function jsonOut_(obj) {
 
     /* ==========================================================================
        PERSISTÊNCIA LOCAL + SINCRONIZAÇÃO GOOGLE SHEETS
+       ========================================================================== */
+    function getStoredUsers() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveStoredUsers(users) {
+      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+    }
+
     function sanitizeUserData() {
       userData.lists = (userData.lists || []).map(l => ({
         ...l,
