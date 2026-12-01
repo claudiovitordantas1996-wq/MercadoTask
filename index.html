@@ -147,15 +147,6 @@
       background: var(--accent-coral);
       color: #ffffff;
     }
-    .btn-demo {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(16, 185, 129, 0.16));
-      border-color: rgba(56, 189, 248, 0.35);
-      color: var(--accent-sky);
-    }
-    .btn-demo:hover:not(:disabled) {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(16, 185, 129, 0.28));
-      transform: translateY(-1px);
-    }
     .btn-icon {
       display: inline-flex;
       align-items: center;
@@ -385,22 +376,6 @@
       background: var(--bg-tertiary);
       color: var(--text-primary);
       box-shadow: var(--shadow-sm);
-    }
-    .divider {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin: 18px 0;
-      color: var(--text-muted);
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-    .divider::before, .divider::after {
-      content: '';
-      flex: 1;
-      height: 1px;
-      background: var(--border-subtle);
     }
 
     /* ==========================================================================
@@ -921,15 +896,6 @@
           Cadastrar e Entrar
         </button>
       </form>
-
-      <div class="divider">ou explore agora</div>
-
-      <button type="button" class="btn btn-demo w-full" onclick="loginWithDemoAccount()">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-        </svg>
-        Entrar com Conta Demo (Dados de Exemplo)
-      </button>
     </div>
   </div>
 
@@ -1067,6 +1033,7 @@
               <div class="flex items-center gap-2 flex-wrap">
                 <h2 id="editor-list-title" style="font-size: 1.2rem; font-weight: 700;">Lista</h2>
                 <span id="editor-list-month" class="badge badge-sky">Mês</span>
+                <span id="editor-list-store" class="badge badge-amber hidden">Local</span>
                 <span id="editor-list-budget" class="badge badge-neutral">Orçamento</span>
               </div>
               <p id="editor-list-summary" class="text-xs text-muted" style="margin-top: 4px;"></p>
@@ -1307,6 +1274,10 @@
           <input type="text" id="new-list-name" class="form-input" placeholder="Ex: Compra do Mês - Dezembro" required>
         </div>
         <div class="form-group">
+          <label class="form-label" for="new-list-store">Local da Compra (Supermercado / Loja)</label>
+          <input type="text" id="new-list-store" class="form-input" placeholder="Ex: Supermercado BH, Atacadão (opcional)">
+        </div>
+        <div class="form-group">
           <label class="form-label" for="new-list-month">Mês de Referência</label>
           <input type="month" id="new-list-month" class="form-input" required>
         </div>
@@ -1492,6 +1463,7 @@ function doPost(e) {
           return {
             id: String(r.id),
             name: String(r.name),
+            store: String(r.store || ''),
             monthRef: String(r.monthRef),
             budget: Number(r.budget) || 0,
             createdAt: String(r.createdAt || ''),
@@ -1541,7 +1513,7 @@ function doPost(e) {
       var data = payload.data || { lists: [], history: [] };
 
       var listRows = (data.lists || []).map(function(l) {
-        return [l.id, userId, l.name, l.monthRef, Number(l.budget) || 0, l.createdAt || ''];
+        return [l.id, userId, l.name, l.store || '', l.monthRef, Number(l.budget) || 0, l.createdAt || ''];
       });
       replaceUserRows_(ss.getSheetByName('Listas'), userId, 1, listRows);
 
@@ -1579,7 +1551,7 @@ function doPost(e) {
 function ensureSheets_(ss) {
   var schemas = {
     'Usuarios': ['id', 'name', 'email', 'passwordHash', 'createdAt'],
-    'Listas': ['id', 'userId', 'name', 'monthRef', 'budget', 'createdAt'],
+    'Listas': ['id', 'userId', 'name', 'store', 'monthRef', 'budget', 'createdAt'],
     'Itens': ['id', 'listId', 'userId', 'name', 'category', 'qty', 'unit', 'inCart', 'unitPrice'],
     'Historico': ['id', 'userId', 'listName', 'monthRef', 'date', 'store', 'total', 'itemsJson']
   };
@@ -1640,10 +1612,6 @@ function jsonOut_(obj) {
       return Boolean(getSheetsUrl());
     }
 
-    function isDemoUser() {
-      return currentUser && currentUser.id === 'usr_demo_account';
-    }
-
     async function hashPasswordSHA256(plainText) {
       if (window.crypto && window.crypto.subtle) {
         const encoder = new TextEncoder();
@@ -1695,12 +1663,6 @@ function jsonOut_(obj) {
 
         if (!configured) {
           text.textContent = mobile ? 'Local' : 'Modo Local (Conectar Sheets)';
-          return;
-        }
-
-        if (isDemoUser()) {
-          pill.classList.add('connected');
-          text.textContent = mobile ? 'Demo' : 'Conta Demo (Offline)';
           return;
         }
 
@@ -1762,7 +1724,7 @@ function jsonOut_(obj) {
         updateSyncStatusUI('connected');
         showToast(`Conectado com sucesso à planilha "${res.sheetName || 'Google Sheets'}"!`);
 
-        if (currentUser && !isDemoUser()) {
+        if (currentUser) {
           await pushUserDataToSheets();
         }
       } catch (err) {
@@ -1933,7 +1895,7 @@ function jsonOut_(obj) {
       if (!currentUser) return;
       localStorage.setItem(STORAGE_KEYS.DATA_PREFIX + currentUser.id, JSON.stringify(userData));
 
-      if (isSheetsConfigured() && !isDemoUser()) {
+      if (isSheetsConfigured()) {
         updateSyncStatusUI('syncing');
         clearTimeout(sheetsSyncTimer);
         sheetsSyncTimer = setTimeout(() => {
@@ -1943,7 +1905,7 @@ function jsonOut_(obj) {
     }
 
     async function pushUserDataToSheets() {
-      if (!currentUser || !isSheetsConfigured() || isDemoUser()) return;
+      if (!currentUser || !isSheetsConfigured()) return;
       try {
         await callSheetsAPI({
           action: 'syncUserData',
@@ -1961,7 +1923,7 @@ function jsonOut_(obj) {
     }
 
     /* ==========================================================================
-       AUTENTICAÇÃO & CONTA DEMO
+       AUTENTICAÇÃO
        ========================================================================== */
     function switchAuthTab(tab) {
       const isLogin = tab === 'login';
@@ -2059,89 +2021,6 @@ function jsonOut_(obj) {
       }
     }
 
-    async function loginWithDemoAccount() {
-      const demoId = 'usr_demo_account';
-      const demoUser = {
-        id: demoId,
-        name: 'Carlos Mendes (Demo)',
-        email: 'demo@mercadotrack.com.br'
-      };
-
-      if (!localStorage.getItem(STORAGE_KEYS.DATA_PREFIX + demoId)) {
-        localStorage.setItem(STORAGE_KEYS.DATA_PREFIX + demoId, JSON.stringify(buildDemoSeedData()));
-      }
-
-      await startUserSession(demoUser, false);
-      showToast('Conta Demo carregada com histórico de Outubro, Novembro e lista de Dezembro!');
-    }
-
-    function buildDemoSeedData() {
-      const listDezId = 'lst_demo_dez';
-      return {
-        activeListId: listDezId,
-        lists: [
-          {
-            id: listDezId,
-            name: 'Compra do Mês - Dezembro',
-            monthRef: '2026-12',
-            budget: 650,
-            createdAt: '2026-12-01T10:00:00Z',
-            items: [
-              { id: 'it_1', name: 'Arroz Tipo 1 5kg', category: 'Mercearia', qty: 2, unit: 'pct', inCart: true, unitPrice: 31.90 },
-              { id: 'it_2', name: 'Café Torrado 500g', category: 'Mercearia', qty: 2, unit: 'pct', inCart: true, unitPrice: 24.50 },
-              { id: 'it_3', name: 'Leite Integral 1L', category: 'Laticínios', qty: 12, unit: 'cx', inCart: true, unitPrice: 5.19 },
-              { id: 'it_4', name: 'Azeite Extra Virgem 500ml', category: 'Mercearia', qty: 1, unit: 'un', inCart: false, unitPrice: 44.90 },
-              { id: 'it_5', name: 'Peito de Frango', category: 'Açougue', qty: 3, unit: 'kg', inCart: false, unitPrice: 21.50 },
-              { id: 'it_6', name: 'Sabão em Pó 1,6kg', category: 'Limpeza', qty: 1, unit: 'cx', inCart: false, unitPrice: 22.90 },
-              { id: 'it_7', name: 'Banana Prata', category: 'Hortifruti', qty: 2, unit: 'kg', inCart: false, unitPrice: 7.40 }
-            ]
-          }
-        ],
-        history: [
-          {
-            id: 'hist_demo_out',
-            listName: 'Compra do Mês - Outubro',
-            monthRef: '2026-10',
-            date: '2026-10-08',
-            store: 'Supermercado BH',
-            total: 494.50,
-            items: [
-              { name: 'Arroz Tipo 1 5kg', category: 'Mercearia', qty: 2, unit: 'pct', unitPrice: 27.90 },
-              { name: 'Café Torrado 500g', category: 'Mercearia', qty: 2, unit: 'pct', unitPrice: 19.80 },
-              { name: 'Leite Integral 1L', category: 'Laticínios', qty: 12, unit: 'cx', unitPrice: 5.49 },
-              { name: 'Azeite Extra Virgem 500ml', category: 'Mercearia', qty: 1, unit: 'un', unitPrice: 38.90 },
-              { name: 'Peito de Frango', category: 'Açougue', qty: 3, unit: 'kg', unitPrice: 19.90 },
-              { name: 'Sabão em Pó 1,6kg', category: 'Limpeza', qty: 1, unit: 'cx', unitPrice: 23.50 },
-              { name: 'Banana Prata', category: 'Hortifruti', qty: 2, unit: 'kg', unitPrice: 6.50 },
-              { name: 'Feijão Carioca 1kg', category: 'Mercearia', qty: 4, unit: 'pct', unitPrice: 7.90 },
-              { name: 'Queijo Mussarela', category: 'Laticínios', qty: 1, unit: 'kg', unitPrice: 41.90 },
-              { name: 'Patinho Moído', category: 'Açougue', qty: 3, unit: 'kg', unitPrice: 40.90 }
-            ]
-          },
-          {
-            id: 'hist_demo_nov',
-            listName: 'Compra do Mês - Novembro',
-            monthRef: '2026-11',
-            date: '2026-11-06',
-            store: 'Atacadão',
-            total: 538.90,
-            items: [
-              { name: 'Arroz Tipo 1 5kg', category: 'Mercearia', qty: 2, unit: 'pct', unitPrice: 29.50 },
-              { name: 'Café Torrado 500g', category: 'Mercearia', qty: 2, unit: 'pct', unitPrice: 22.90 },
-              { name: 'Leite Integral 1L', category: 'Laticínios', qty: 12, unit: 'cx', unitPrice: 5.39 },
-              { name: 'Azeite Extra Virgem 500ml', category: 'Mercearia', qty: 1, unit: 'un', unitPrice: 42.50 },
-              { name: 'Peito de Frango', category: 'Açougue', qty: 3, unit: 'kg', unitPrice: 20.90 },
-              { name: 'Sabão em Pó 1,6kg', category: 'Limpeza', qty: 1, unit: 'cx', unitPrice: 23.90 },
-              { name: 'Banana Prata', category: 'Hortifruti', qty: 2, unit: 'kg', unitPrice: 6.90 },
-              { name: 'Feijão Carioca 1kg', category: 'Mercearia', qty: 4, unit: 'pct', unitPrice: 8.40 },
-              { name: 'Queijo Mussarela', category: 'Laticínios', qty: 1, unit: 'kg', unitPrice: 44.90 },
-              { name: 'Patinho Moído', category: 'Açougue', qty: 3, unit: 'kg', unitPrice: 43.90 }
-            ]
-          }
-        ]
-      };
-    }
-
     async function startUserSession(user, fetchFromSheets = false) {
       currentUser = user;
       localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({
@@ -2158,7 +2037,7 @@ function jsonOut_(obj) {
       document.getElementById('app-screen').classList.remove('hidden');
       updateSyncStatusUI();
 
-      if (fetchFromSheets && isSheetsConfigured() && !isDemoUser()) {
+      if (fetchFromSheets && isSheetsConfigured()) {
         updateSyncStatusUI('syncing');
         try {
           const res = await callSheetsAPI({
@@ -2222,6 +2101,7 @@ function jsonOut_(obj) {
       const ym = getCurrentMonthISO();
       document.getElementById('new-list-month').value = ym;
       document.getElementById('new-list-name').value = `Compra do Mês - ${formatMonthRef(ym)}`;
+      document.getElementById('new-list-store').value = '';
       document.getElementById('new-list-budget').value = '800';
       openModal('modal-new-list');
     }
@@ -2229,12 +2109,14 @@ function jsonOut_(obj) {
     function handleCreateList(e) {
       e.preventDefault();
       const name = document.getElementById('new-list-name').value.trim();
+      const store = document.getElementById('new-list-store').value.trim();
       const monthRef = document.getElementById('new-list-month').value;
       const budget = parseFloat(document.getElementById('new-list-budget').value) || 0;
 
       const newList = {
         id: generateId('lst'),
         name,
+        store,
         monthRef,
         budget,
         createdAt: new Date().toISOString(),
@@ -2287,6 +2169,7 @@ function jsonOut_(obj) {
       const copy = {
         id: generateId('lst'),
         name: `Compra - ${formatMonthRef(nextMonthRef)}`,
+        store: active.store || '',
         monthRef: nextMonthRef,
         budget: active.budget,
         createdAt: new Date().toISOString(),
@@ -2397,6 +2280,7 @@ function jsonOut_(obj) {
             </div>
             <div>
               <div class="font-bold" style="font-size: 1.05rem;">${escapeHTML(list.name)}</div>
+              ${list.store ? `<div class="text-xs text-amber" style="margin-top: 2px;">📍 ${escapeHTML(list.store)}</div>` : ''}
               <div class="text-xs text-muted" style="margin-top: 2px;">${list.items.length} itens • ${inCartCount} no carrinho</div>
             </div>
             <div class="flex items-center justify-between text-xs" style="padding-top: 8px; border-top: 1px solid var(--border-subtle);">
@@ -2411,6 +2295,13 @@ function jsonOut_(obj) {
       editor.classList.remove('hidden');
       document.getElementById('editor-list-title').textContent = active.name;
       document.getElementById('editor-list-month').textContent = formatMonthRef(active.monthRef);
+      const storeBadge = document.getElementById('editor-list-store');
+      if (active.store) {
+        storeBadge.textContent = `📍 ${active.store}`;
+        storeBadge.classList.remove('hidden');
+      } else {
+        storeBadge.classList.add('hidden');
+      }
       document.getElementById('editor-list-budget').textContent = `Orçamento: ${formatBRL(active.budget)}`;
       document.getElementById('editor-list-summary').textContent = `${active.items.length} produto(s) planejado(s)`;
 
@@ -2668,7 +2559,7 @@ function jsonOut_(obj) {
       document.getElementById('finish-summary-text').textContent =
         `Você está registrando ${boughtItems.length} item(ns) no valor total de ${formatBRL(total)} referente a ${formatMonthRef(active.monthRef)}.`;
       document.getElementById('finish-date').value = getTodayISO();
-      document.getElementById('finish-store-name').value = '';
+      document.getElementById('finish-store-name').value = active.store || '';
       openModal('modal-finish-shop');
     }
 
@@ -3092,12 +2983,8 @@ function jsonOut_(obj) {
         if (sessionRaw) {
           const sessionUser = JSON.parse(sessionRaw);
           if (sessionUser && sessionUser.id) {
-            if (isSheetsConfigured() && sessionUser.id !== 'usr_demo_account') {
+            if (isSheetsConfigured()) {
               await startUserSession(sessionUser, true);
-              return;
-            }
-            if (sessionUser.id === 'usr_demo_account') {
-              await startUserSession(sessionUser, false);
               return;
             }
             const users = getStoredUsers();
