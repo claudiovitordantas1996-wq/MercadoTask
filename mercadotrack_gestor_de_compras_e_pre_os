@@ -1,0 +1,3205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MercadoTrack — Listas de Compras &amp; Controle de Preços</title>
+
+  <!-- Tipografia padronizada: Plus Jakarta Sans + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('controle_saude_theme');
+        if (!t) t = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+        if (t === 'dark') document.documentElement.classList.add('dark');
+      } catch (e) {}
+    })();
+  </script>
+
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS (PADRONIZADO COM FLUXO & SAÚDE — CLARO & ESCURO)
+       ========================================================================== */
+    :root {
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+      --bg-canvas: #f5f5f2;
+      --bg-surface: #ffffff;
+      --bg-subtle: #ededeb;
+      --bg-hover: #f9f9f7;
+      --bg-input: #fafaf8;
+
+      --border-subtle: #e4e4df;
+      --border-strong: #cfcfc8;
+
+      --text-primary: #161615;
+      --text-secondary: #575752;
+      --text-muted: #8a8a83;
+
+      --brand-bg: #18181b;
+      --brand-hover: #27272a;
+      --brand-fg: #ffffff;
+
+      --med-accent: #0f766e;
+      --med-bg: #f0fdfa;
+      --med-border: #ccf0eb;
+
+      --men-accent: #3730a3;
+      --men-bg: #eef2ff;
+      --men-border: #dce3ff;
+
+      --paid-fg: #15803d;
+      --paid-bg: #f0fdf4;
+      --paid-border: #bbf7d0;
+
+      --pend-fg: #b45309;
+      --pend-bg: #fffbeb;
+      --pend-border: #fde68a;
+
+      --late-fg: #be123c;
+      --late-bg: #fff1f2;
+      --late-border: #fecdd3;
+
+      --shadow-xs: 0 1px 2px rgba(22, 22, 21, 0.04);
+      --shadow-md: 0 8px 24px -4px rgba(22, 22, 21, 0.08), 0 2px 6px -1px rgba(22, 22, 21, 0.04);
+      --shadow-xl: 0 24px 48px -12px rgba(0, 0, 0, 0.22);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+    }
+
+    html.dark {
+      color-scheme: dark;
+      --bg-canvas: #0c0d0f;
+      --bg-surface: #141619;
+      --bg-subtle: #1d2025;
+      --bg-hover: #191c21;
+      --bg-input: #101215;
+
+      --border-subtle: #252830;
+      --border-strong: #353945;
+
+      --text-primary: #f2f2ef;
+      --text-secondary: #9fa3ae;
+      --text-muted: #686d78;
+
+      --brand-bg: #f2f2ef;
+      --brand-hover: #e2e2de;
+      --brand-fg: #0c0d0f;
+
+      --med-accent: #2dd4bf;
+      --med-bg: rgba(20, 184, 166, 0.11);
+      --med-border: rgba(45, 212, 191, 0.24);
+
+      --men-accent: #818cf8;
+      --men-bg: rgba(99, 102, 241, 0.12);
+      --men-border: rgba(129, 140, 248, 0.25);
+
+      --paid-fg: #4ade80;
+      --paid-bg: rgba(34, 197, 94, 0.11);
+      --paid-border: rgba(74, 222, 128, 0.24);
+
+      --pend-fg: #fbbf24;
+      --pend-bg: rgba(245, 158, 11, 0.11);
+      --pend-border: rgba(251, 191, 36, 0.24);
+
+      --late-fg: #fb7185;
+      --late-bg: rgba(244, 63, 94, 0.12);
+      --late-border: rgba(251, 113, 133, 0.26);
+
+      --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 10px 28px -4px rgba(0, 0, 0, 0.45);
+      --shadow-xl: 0 24px 54px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font-sans);
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.45;
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4, p { margin: 0; }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    button { cursor: pointer; background: none; border: none; padding: 0; }
+
+    /* ==========================================================================
+       UTILITÁRIOS
+       ========================================================================== */
+    .hidden { display: none !important; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .flex { display: flex; }
+    .flex-col { display: flex; flex-direction: column; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .justify-end { justify-content: flex-end; }
+    .flex-wrap { flex-wrap: wrap; }
+    .gap-1 { gap: 4px; }
+    .gap-2 { gap: 8px; }
+    .gap-3 { gap: 12px; }
+    .gap-4 { gap: 16px; }
+    .w-full { width: 100%; }
+    .text-xs { font-size: 12px; }
+    .text-sm { font-size: 13px; }
+    .text-lg { font-size: 16px; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .text-muted { color: var(--text-muted); }
+    .text-secondary { color: var(--text-secondary); }
+    .text-emerald { color: var(--paid-fg); }
+    .text-teal { color: var(--med-accent); }
+    .text-coral { color: var(--late-fg); }
+    .text-amber { color: var(--pend-fg); }
+
+    .theme-sun { display: none; }
+    html.dark .theme-sun { display: block; }
+    html.dark .theme-moon { display: none; }
+
+    /* ==========================================================================
+       BOTÕES, INPUTS, CARDS & PILLS (ESTILO FLUXO & SAÚDE)
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-sm { height: 31px; padding: 0 11px; font-size: 12px; }
+    .btn-primary {
+      background: var(--brand-bg);
+      color: var(--brand-fg);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--brand-hover); }
+
+    .btn-accent {
+      background: var(--med-accent);
+      color: #ffffff;
+    }
+    html.dark .btn-accent { color: #062825; }
+    .btn-accent:hover:not(:disabled) { filter: brightness(1.06); }
+
+    .btn-secondary {
+      background: var(--bg-surface);
+      border-color: var(--border-subtle);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-xs);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn-danger {
+      background: var(--late-bg);
+      border-color: var(--late-border);
+      color: var(--late-fg);
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: var(--late-fg);
+      border-color: var(--late-fg);
+      color: #ffffff;
+    }
+
+    .btn-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      box-shadow: var(--shadow-xs);
+      transition: all 0.15s;
+    }
+    .btn-icon:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .form-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .form-input, .form-select {
+      width: 100%;
+      height: 36px;
+      padding: 0 11px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .form-input:focus, .form-select:focus {
+      border-color: var(--text-primary);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--text-primary) 10%, transparent);
+    }
+    .form-input::placeholder { color: var(--text-muted); }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-canvas);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .badge-emerald { background: var(--paid-bg); color: var(--paid-fg); border-color: var(--paid-border); }
+    .badge-coral   { background: var(--late-bg); color: var(--late-fg); border-color: var(--late-border); }
+    .badge-amber   { background: var(--pend-bg); color: var(--pend-fg); border-color: var(--pend-border); }
+    .badge-sky     { background: var(--men-bg); color: var(--men-accent); border-color: var(--men-border); }
+    .badge-teal    { background: var(--med-bg); color: var(--med-accent); border-color: var(--med-border); }
+
+    /* ==========================================================================
+       INDICADOR DE CONEXÃO GOOGLE SHEETS (ESTILO SIDEBAR FOOTER FLUXO & SAÚDE)
+       ========================================================================== */
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 11px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .sync-pill:hover { border-color: var(--border-strong); background: var(--bg-hover); }
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #d97706;
+      flex-shrink: 0;
+    }
+    .sync-pill.connected {
+      border-color: var(--paid-border);
+      background: var(--paid-bg);
+      color: var(--paid-fg);
+    }
+    .sync-pill.connected .sync-dot { background: #10b981; }
+    .sync-pill.syncing {
+      border-color: var(--pend-border);
+      background: var(--pend-bg);
+      color: var(--pend-fg);
+    }
+    .sync-pill.syncing .sync-dot {
+      background: #f59e0b;
+      animation: pulseDot 0.9s infinite alternate;
+    }
+    .sync-pill.error {
+      border-color: var(--late-border);
+      background: var(--late-bg);
+      color: var(--late-fg);
+    }
+    .sync-pill.error .sync-dot { background: #e11d48; }
+
+    @keyframes pulseDot {
+      from { opacity: 0.35; transform: scale(0.85); }
+      to { opacity: 1; transform: scale(1.2); }
+    }
+
+    .code-box {
+      background: #101215;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.55;
+      color: #a7f3d0;
+      max-height: 240px;
+      overflow: auto;
+      white-space: pre;
+      user-select: all;
+      margin: 0;
+    }
+
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      background: var(--bg-canvas);
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 14px;
+    }
+    .step-list strong { color: var(--text-primary); }
+
+    /* ==========================================================================
+       TELA DE AUTENTICAÇÃO (LIMPA & EDITORIAL)
+       ========================================================================== */
+    .auth-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: var(--bg-canvas);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 410px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 26px 24px;
+      box-shadow: var(--shadow-md);
+    }
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--brand-bg);
+      color: var(--brand-fg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3px;
+      background: var(--bg-subtle);
+      padding: 3px;
+      border-radius: var(--radius-sm);
+      margin: 18px 0 16px;
+      border: 1px solid var(--border-subtle);
+    }
+    .auth-tab {
+      padding: 7px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-weight: 500;
+      font-size: 12.5px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .auth-tab.active {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-weight: 600;
+      box-shadow: var(--shadow-xs);
+    }
+
+    /* ==========================================================================
+       SHELL DA APLICAÇÃO (SIDEBAR 248px + TOPBAR STICKY + MOBILE NAV)
+       ========================================================================== */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+    .sidebar {
+      width: 248px;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-subtle);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 30;
+    }
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 4px 10px 18px;
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 16px;
+    }
+    .nav-group-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      padding: 0 10px 8px;
+    }
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.15s, color 0.15s;
+      text-align: left;
+      width: 100%;
+    }
+    .nav-item svg { width: 17px; height: 17px; opacity: 0.78; flex-shrink: 0; }
+    .nav-item:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+    .nav-item.active {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+    .nav-item.active svg { opacity: 1; }
+
+    .sidebar-footer {
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .user-box {
+      padding: 9px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .user-info { min-width: 0; }
+    .user-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .user-email {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .workspace {
+      flex: 1;
+      margin-left: 248px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: color-mix(in srgb, var(--bg-canvas) 88%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .topbar-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .topbar-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .mobile-header {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      background: color-mix(in srgb, var(--bg-surface) 94%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 10px 14px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mobile-bottom-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: color-mix(in srgb, var(--bg-surface) 96%, transparent);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border-subtle);
+      padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .mobile-nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px;
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .mobile-nav-btn.active {
+      color: var(--text-primary);
+      background: var(--bg-subtle);
+    }
+
+    .main-content {
+      flex: 1;
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 22px 28px 44px;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    /* ==========================================================================
+       GRIDS & CARDS DE LISTAS
+       ========================================================================== */
+    .lists-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .list-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      cursor: pointer;
+      transition: border-color 0.15s, background-color 0.15s;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      box-shadow: var(--shadow-xs);
+    }
+    .list-card:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-hover);
+    }
+    .list-card.selected {
+      border-color: var(--med-accent);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--med-accent) 18%, transparent);
+    }
+
+    .add-item-grid {
+      display: grid;
+      grid-template-columns: 2fr 1.2fr 0.7fr 0.7fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 13px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      transition: border-color 0.15s;
+    }
+    .item-row:hover { border-color: var(--border-strong); }
+
+    /* ==========================================================================
+       MODO MERCADO
+       ========================================================================== */
+    .shop-sticky-bar {
+      position: sticky;
+      top: 72px;
+      z-index: 15;
+      background: color-mix(in srgb, var(--bg-surface) 95%, transparent);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-md);
+    }
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: var(--bg-subtle);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: var(--med-accent);
+      transition: width 0.3s ease, background-color 0.3s ease;
+    }
+
+    .shop-item-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: var(--shadow-xs);
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .shop-item-card.in-cart {
+      border-color: var(--paid-border);
+      background: color-mix(in srgb, var(--paid-bg) 45%, var(--bg-surface));
+    }
+    .shop-checkbox {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-input);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.15s;
+      color: transparent;
+    }
+    .shop-checkbox.checked {
+      background: var(--paid-fg);
+      border-color: var(--paid-fg);
+      color: #ffffff;
+    }
+    html.dark .shop-checkbox.checked { color: #06281e; }
+
+    .shop-inputs-row {
+      display: grid;
+      grid-template-columns: 95px 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    /* ==========================================================================
+       HISTÓRICO, FAIXA DE KPIs UNIFICADA & GRÁFICOS
+       ========================================================================== */
+    .metric-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-xs);
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    .metric-cell {
+      padding: 16px 18px;
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .metric-cell:last-child { border-right: none; }
+    .metric-head {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+    }
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-size: 21px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      margin-top: 8px;
+      line-height: 1.15;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .canvas-container {
+      width: 100%;
+      height: 230px;
+      position: relative;
+      margin-top: 12px;
+    }
+    .canvas-container canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .receipt-card {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+    .receipt-header {
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .receipt-header:hover { background: var(--bg-hover); }
+    .receipt-body {
+      padding: 0 14px 14px;
+      border-top: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+    }
+    .receipt-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+    .receipt-table th, .receipt-table td {
+      padding: 8px 6px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .receipt-table th {
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .receipt-table td.num, .receipt-table th.num {
+      text-align: right;
+      font-family: var(--font-mono);
+    }
+
+    /* ==========================================================================
+       MODAIS & TOASTS
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(12, 13, 15, 0.55);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-xl);
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 360px;
+      pointer-events: none;
+    }
+    .toast {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-left: 3px solid var(--paid-fg);
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+      pointer-events: auto;
+    }
+    .toast.error { border-left-color: var(--late-fg); }
+    .toast.warning { border-left-color: var(--pend-fg); }
+
+    /* ==========================================================================
+       RESPONSIVIDADE
+       ========================================================================== */
+    @media (max-width: 900px) {
+      .sidebar, .topbar { display: none; }
+      .mobile-header { display: flex; }
+      .mobile-bottom-nav { display: grid; }
+      .app-shell { flex-direction: column; }
+      .workspace { margin-left: 0; }
+      .main-content { padding: 16px 14px 88px; }
+      .shop-sticky-bar { top: 58px; }
+      .metric-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metric-cell { border-bottom: 1px solid var(--border-subtle); }
+      .add-item-grid { grid-template-columns: 1fr 1fr; }
+      .add-item-grid .span-2 { grid-column: span 2; }
+      .toast-container { bottom: 76px; right: 12px; left: 12px; max-width: none; }
+    }
+
+    @media (max-width: 560px) {
+      .metric-strip { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- ========================================================================
+       TELA 1: AUTENTICAÇÃO
+       ======================================================================== -->
+  <div id="auth-screen" class="auth-wrapper">
+    <div class="auth-card">
+      <div class="flex items-center justify-between" style="margin-bottom: 16px;">
+        <button type="button" id="auth-sync-pill" class="sync-pill" onclick="openSheetsConfigModal()">
+          <span class="sync-dot"></span>
+          <span id="auth-sync-text">Modo Local (Conectar Sheets)</span>
+        </button>
+        <button type="button" class="btn-icon" onclick="toggleTheme()" title="Alternar tema" aria-label="Alternar tema">
+          <svg class="theme-moon" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+          <svg class="theme-sun" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="brand-logo justify-center" style="font-size: 18px;">
+        <div class="brand-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="9" cy="21" r="1"></circle>
+            <circle cx="20" cy="21" r="1"></circle>
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+          </svg>
+        </div>
+        <span>MercadoTrack</span>
+      </div>
+      <p class="text-xs text-muted" style="text-align: center; margin-top: 6px;">
+        Listas mensais, preços no corredor e controle de inflação pessoal.
+      </p>
+
+      <div class="auth-tabs">
+        <button type="button" id="tab-login" class="auth-tab active" onclick="switchAuthTab('login')">Entrar</button>
+        <button type="button" id="tab-register" class="auth-tab" onclick="switchAuthTab('register')">Criar Conta</button>
+      </div>
+
+      <form id="login-form" class="flex-col gap-3" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label class="form-label" for="login-email">E-mail</label>
+          <input type="email" id="login-email" class="form-input" placeholder="seu@email.com" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="login-password">Senha</label>
+          <input type="password" id="login-password" class="form-input" placeholder="••••••••" required />
+        </div>
+        <button type="submit" id="login-submit-btn" class="btn btn-primary w-full" style="margin-top: 4px;">
+          Acessar Minhas Listas
+        </button>
+      </form>
+
+      <form id="register-form" class="flex-col gap-3 hidden" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label class="form-label" for="reg-name">Nome completo</label>
+          <input type="text" id="reg-name" class="form-input" placeholder="Ex: Mariana Silva" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="reg-email">E-mail</label>
+          <input type="email" id="reg-email" class="form-input" placeholder="mariana@email.com" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="reg-password">Senha</label>
+          <input type="password" id="reg-password" class="form-input" placeholder="Mínimo 4 caracteres" minlength="4" required />
+        </div>
+        <button type="submit" id="register-submit-btn" class="btn btn-primary w-full" style="margin-top: 4px;">
+          Cadastrar e Entrar
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       TELA 2: APLICAÇÃO PRINCIPAL
+       ======================================================================== -->
+  <div id="app-screen" class="app-shell hidden">
+
+    <!-- Header Mobile -->
+    <header class="mobile-header">
+      <div class="brand-logo">
+        <div class="brand-icon" style="width: 30px; height: 30px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle>
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+          </svg>
+        </div>
+        <span>MercadoTrack</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" id="mobile-sync-pill" class="sync-pill" style="padding: 5px 8px;" onclick="openSheetsConfigModal()">
+          <span class="sync-dot"></span>
+          <span id="mobile-sync-text">Local</span>
+        </button>
+        <button type="button" class="btn-icon" onclick="toggleTheme()" title="Alternar tema">
+          <svg class="theme-moon" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+          <svg class="theme-sun" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+        </button>
+        <button type="button" class="btn-icon" title="Backup JSON" onclick="openBackupModal()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+        </button>
+        <button type="button" class="btn-icon" title="Sair" onclick="handleLogout()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Sidebar Desktop -->
+    <aside class="sidebar">
+      <div>
+        <div class="sidebar-brand">
+          <div class="brand-icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle>
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+            </svg>
+          </div>
+          <div>
+            <div style="font-size: 15px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2;">MercadoTrack</div>
+            <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">Compras &amp; Preços</div>
+          </div>
+        </div>
+
+        <div class="nav-group-label">Módulo Mercado</div>
+        <nav class="nav-list">
+          <button type="button" class="nav-item active" data-view="lists" onclick="navigateTo('lists')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line>
+              <line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line>
+              <line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line>
+            </svg>
+            Minhas Listas
+          </button>
+          <button type="button" class="nav-item" data-view="shop" onclick="navigateTo('shop')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle>
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+            </svg>
+            Modo Mercado
+          </button>
+          <button type="button" class="nav-item" data-view="history" onclick="navigateTo('history')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+              <polyline points="17 6 23 6 23 12"></polyline>
+            </svg>
+            Histórico &amp; Inflação
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <button type="button" id="desktop-sync-pill" class="sync-pill w-full justify-center" onclick="openSheetsConfigModal()">
+          <span class="sync-dot"></span>
+          <span id="desktop-sync-text">Modo Local (Conectar Sheets)</span>
+        </button>
+
+        <button type="button" class="btn btn-secondary btn-sm w-full" onclick="openBackupModal()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          Backup JSON
+        </button>
+
+        <div class="user-box">
+          <div class="user-info">
+            <div id="sidebar-user-name" class="user-name">Usuário</div>
+            <div id="sidebar-user-email" class="user-email">email@exemplo.com</div>
+          </div>
+          <button type="button" class="btn-icon" style="width: 30px; height: 30px;" title="Sair da conta" onclick="handleLogout()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Workspace Desktop + Conteúdo -->
+    <div class="workspace">
+      <header class="topbar">
+        <div>
+          <h1 id="topbar-title" class="topbar-title">Minhas Listas</h1>
+          <p id="topbar-subtitle" class="topbar-subtitle">Organize suas compras do mês e planeje o orçamento antes de ir ao mercado.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" class="btn-icon" onclick="toggleTheme()" title="Alternar tema" aria-label="Alternar tema">
+            <svg class="theme-moon" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+            <svg class="theme-sun" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+          </button>
+          <button type="button" class="btn btn-primary" onclick="openNewListModal()">
+            + Nova Lista
+          </button>
+        </div>
+      </header>
+
+      <main class="main-content">
+
+        <!-- ==================================================================
+             VIEW 1: MINHAS LISTAS
+             ================================================================== -->
+        <section id="view-lists">
+          <div class="page-header">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="badge badge-teal">Planejamento Mensal</span>
+              <span class="text-xs text-muted">Selecione uma lista abaixo para editar itens ou iniciar as compras</span>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="openNewListModal()">+ Nova Lista</button>
+          </div>
+
+          <div id="lists-cards-container" class="lists-grid"></div>
+
+          <div id="active-list-editor" class="card hidden">
+            <div class="flex items-center justify-between flex-wrap gap-3" style="margin-bottom: 14px;">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h2 id="editor-list-title" style="font-size: 16px; font-weight: 700;">Lista</h2>
+                  <span id="editor-list-month" class="badge badge-sky mono">Mês</span>
+                  <span id="editor-list-store" class="badge badge-amber hidden">Local</span>
+                  <span id="editor-list-budget" class="badge mono">Orçamento</span>
+                </div>
+                <p id="editor-list-summary" class="text-xs text-muted" style="margin-top: 4px;"></p>
+              </div>
+              <div class="flex gap-2 flex-wrap">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="duplicateActiveList()">
+                  Duplicar p/ Próximo Mês
+                </button>
+                <button type="button" class="btn btn-accent btn-sm" onclick="navigateTo('shop')">
+                  Ir às Compras →
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap" style="margin-bottom: 14px; padding: 9px 12px; background: var(--bg-canvas); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);">
+              <label class="form-label" for="editor-store-input" style="white-space: nowrap; margin: 0;">Local da Compra:</label>
+              <input type="text" id="editor-store-input" class="form-input" list="known-stores-datalist" style="flex: 1; min-width: 200px; height: 32px;" placeholder="Digite o supermercado ou loja..." onchange="handleActiveListStoreChange(this.value)" />
+            </div>
+
+            <form id="add-item-form" class="add-item-grid" onsubmit="handleAddItem(event)" style="margin-bottom: 16px;">
+              <div class="form-group span-2">
+                <label class="form-label" for="item-name-input">Produto</label>
+                <input type="text" id="item-name-input" class="form-input" list="known-products-datalist" placeholder="Ex: Arroz Tipo 1 5kg" required />
+                <datalist id="known-products-datalist"></datalist>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="item-category-input">Categoria</label>
+                <select id="item-category-input" class="form-select">
+                  <option value="Mercearia">Mercearia</option>
+                  <option value="Hortifruti">Hortifruti</option>
+                  <option value="Açougue">Açougue</option>
+                  <option value="Laticínios">Laticínios</option>
+                  <option value="Bebidas">Bebidas</option>
+                  <option value="Padaria">Padaria</option>
+                  <option value="Limpeza">Limpeza</option>
+                  <option value="Higiene">Higiene</option>
+                  <option value="Outros">Outros</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="item-qty-input">Qtd</label>
+                <input type="number" id="item-qty-input" class="form-input mono" value="1" min="0.1" step="any" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="item-unit-input">Unid.</label>
+                <select id="item-unit-input" class="form-select">
+                  <option value="un">un</option>
+                  <option value="kg">kg</option>
+                  <option value="L">L</option>
+                  <option value="pct">pct</option>
+                  <option value="cx">cx</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary span-2">
+                + Adicionar
+              </button>
+            </form>
+
+            <div id="editor-items-list" class="flex-col gap-2"></div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             VIEW 2: MODO MERCADO
+             ================================================================== -->
+        <section id="view-shop" class="hidden">
+          <div class="page-header">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="badge badge-teal">Modo Mercado</span>
+              <span class="text-xs text-muted">Compare preços na hora com meses anteriores</span>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <select id="shop-list-selector" class="form-select" style="width: auto; min-width: 210px;" onchange="handleShopListChange(this.value)"></select>
+              <button type="button" class="btn btn-accent" id="btn-finish-shopping" onclick="openFinishModal()">
+                Finalizar Compra
+              </button>
+            </div>
+          </div>
+
+          <div id="shop-empty-state" class="card hidden" style="text-align: center; padding: 36px 20px;">
+            <p class="text-lg font-bold" style="margin-bottom: 6px;">Nenhuma lista disponível</p>
+            <p class="text-sm text-muted" style="margin-bottom: 16px;">Crie uma lista primeiro para registrar seus preços no mercado.</p>
+            <button type="button" class="btn btn-primary" onclick="openNewListModal()">+ Criar Lista</button>
+          </div>
+
+          <div id="shop-active-container">
+            <div class="shop-sticky-bar">
+              <div class="flex items-center justify-between flex-wrap gap-3">
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs text-muted">Total no Carrinho</span>
+                    <span id="shop-store-badge" class="badge badge-amber hidden"></span>
+                  </div>
+                  <div id="shop-cart-total" class="mono" style="font-size: 22px; font-weight: 600; color: var(--med-accent); margin-top: 2px;">R$ 0,00</div>
+                </div>
+                <div class="flex gap-4 flex-wrap">
+                  <div>
+                    <div class="text-xs text-muted">Orçamento</div>
+                    <div id="shop-budget-display" class="font-bold mono">R$ 0,00</div>
+                  </div>
+                  <div>
+                    <div class="text-xs text-muted">Saldo Restante</div>
+                    <div id="shop-remaining-display" class="font-bold mono">R$ 0,00</div>
+                  </div>
+                  <div>
+                    <div class="text-xs text-muted">Itens no Carrinho</div>
+                    <div id="shop-progress-count" class="font-bold mono">0 / 0</div>
+                  </div>
+                </div>
+              </div>
+              <div class="progress-track">
+                <div id="shop-budget-bar" class="progress-fill" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between flex-wrap gap-2" style="margin-bottom: 14px;">
+              <input type="search" id="shop-search-input" class="form-input" style="max-width: 280px;" placeholder="Filtrar produto..." oninput="renderShopView()" />
+              <label class="flex items-center gap-2 text-xs text-secondary" style="cursor: pointer;">
+                <input type="checkbox" id="shop-hide-checked" onchange="renderShopView()" />
+                Ocultar itens já no carrinho
+              </label>
+            </div>
+
+            <div id="shop-items-container" class="flex-col gap-3"></div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             VIEW 3: HISTÓRICO & INFLAÇÃO PESSOAL
+             ================================================================== -->
+        <section id="view-history" class="hidden">
+          <div class="metric-strip">
+            <div class="metric-cell">
+              <div class="metric-head">Último Mês Registrado</div>
+              <div id="kpi-last-month" class="kpi-value text-teal">R$ 0,00</div>
+              <div id="kpi-last-month-label" class="text-xs text-muted" style="margin-top: 4px;">—</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-head">Média Mensal</div>
+              <div id="kpi-avg-month" class="kpi-value">R$ 0,00</div>
+              <div id="kpi-months-count" class="text-xs text-muted" style="margin-top: 4px;">0 meses</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-head">Compras Finalizadas</div>
+              <div id="kpi-receipts-count" class="kpi-value">0</div>
+              <div class="text-xs text-muted" style="margin-top: 4px;">Recibos salvos</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-head">Maior Alta Detectada</div>
+              <div id="kpi-top-inflation" class="kpi-value text-coral">—</div>
+              <div id="kpi-top-inflation-item" class="text-xs text-muted" style="margin-top: 4px;">Compare 2+ meses</div>
+            </div>
+          </div>
+
+          <div class="charts-grid">
+            <div class="card">
+              <div>
+                <h3 style="font-size: 14px; font-weight: 700;">Gastos Mensais</h3>
+                <p class="text-xs text-muted" style="margin-top: 2px;">Total gasto em compras concluídas por mês</p>
+              </div>
+              <div class="canvas-container">
+                <canvas id="chart-monthly-spend"></canvas>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <div>
+                  <h3 style="font-size: 14px; font-weight: 700;">Evolução de Preço por Produto</h3>
+                  <p id="product-trend-subtitle" class="text-xs text-muted" style="margin-top: 2px;">Selecione um item para ver a variação</p>
+                </div>
+                <select id="product-chart-selector" class="form-select" style="width: auto; min-width: 170px; height: 31px; font-size: 12px;" onchange="renderProductPriceChart()"></select>
+              </div>
+              <div class="canvas-container">
+                <canvas id="chart-product-price"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 14px;">Recibos de Compras Concluídas</h3>
+            <div id="history-receipts-list" class="flex-col gap-2"></div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- Navegação Inferior Mobile -->
+    <nav class="mobile-bottom-nav">
+      <button type="button" class="mobile-nav-btn active" data-view="lists" onclick="navigateTo('lists')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line>
+          <line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line>
+          <line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line>
+        </svg>
+        Listas
+      </button>
+      <button type="button" class="mobile-nav-btn" data-view="shop" onclick="navigateTo('shop')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle>
+          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+        </svg>
+        Mercado
+      </button>
+      <button type="button" class="mobile-nav-btn" data-view="history" onclick="navigateTo('history')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+          <polyline points="17 6 23 6 23 12"></polyline>
+        </svg>
+        Histórico
+      </button>
+    </nav>
+  </div>
+
+  <!-- ========================================================================
+       MODAIS
+       ======================================================================== -->
+
+  <div id="modal-new-list" class="modal-backdrop hidden" onclick="closeModalOnBackdrop(event, 'modal-new-list')">
+    <div class="modal-box">
+      <div class="flex items-center justify-between" style="margin-bottom: 16px;">
+        <h3 style="font-size: 15px; font-weight: 700;">Criar Nova Lista</h3>
+        <button type="button" class="btn-icon" style="width: 30px; height: 30px;" onclick="closeModal('modal-new-list')">✕</button>
+      </div>
+      <form class="flex-col gap-3" onsubmit="handleCreateList(event)">
+        <div class="form-group">
+          <label class="form-label" for="new-list-name">Nome da Lista</label>
+          <input type="text" id="new-list-name" class="form-input" placeholder="Ex: Compra do Mês - Dezembro" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="new-list-store">Local da Compra (Supermercado / Loja)</label>
+          <input type="text" id="new-list-store" class="form-input" list="known-stores-datalist" placeholder="Ex: Supermercado BH, Atacadão" />
+          <datalist id="known-stores-datalist"></datalist>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="new-list-month">Mês de Referência</label>
+          <input type="month" id="new-list-month" class="form-input mono" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="new-list-budget">Orçamento Previsto (R$)</label>
+          <input type="number" id="new-list-budget" class="form-input mono" placeholder="850.00" min="0" step="0.01" value="800" />
+        </div>
+        <div class="flex justify-end gap-2" style="margin-top: 8px;">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-new-list')">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Criar Lista</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-finish-shop" class="modal-backdrop hidden" onclick="closeModalOnBackdrop(event, 'modal-finish-shop')">
+    <div class="modal-box">
+      <div class="flex items-center justify-between" style="margin-bottom: 14px;">
+        <h3 style="font-size: 15px; font-weight: 700;">Finalizar Compra</h3>
+        <button type="button" class="btn-icon" style="width: 30px; height: 30px;" onclick="closeModal('modal-finish-shop')">✕</button>
+      </div>
+      <p id="finish-summary-text" class="text-sm text-secondary" style="margin-bottom: 16px;"></p>
+      <form class="flex-col gap-3" onsubmit="handleFinishShopping(event)">
+        <div class="form-group">
+          <label class="form-label" for="finish-store-name">Supermercado / Estabelecimento</label>
+          <input type="text" id="finish-store-name" class="form-input" placeholder="Ex: Supermercado BH, Atacadão" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="finish-date">Data da Compra</label>
+          <input type="date" id="finish-date" class="form-input mono" required />
+        </div>
+        <div class="flex justify-end gap-2" style="margin-top: 8px;">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-finish-shop')">Cancelar</button>
+          <button type="submit" class="btn btn-accent">Salvar no Histórico</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-backup" class="modal-backdrop hidden" onclick="closeModalOnBackdrop(event, 'modal-backup')">
+    <div class="modal-box">
+      <div class="flex items-center justify-between" style="margin-bottom: 12px;">
+        <h3 style="font-size: 15px; font-weight: 700;">Backup &amp; Restauração (JSON)</h3>
+        <button type="button" class="btn-icon" style="width: 30px; height: 30px;" onclick="closeModal('modal-backup')">✕</button>
+      </div>
+      <p class="text-sm text-secondary" style="margin-bottom: 16px;">
+        Exporte suas listas e histórico em arquivo JSON ou importe um backup anterior para restaurar seus dados.
+      </p>
+      <div class="flex-col gap-3">
+        <button type="button" class="btn btn-primary w-full" onclick="exportBackupJSON()">
+          Baixar Backup (.json)
+        </button>
+        <div class="form-group">
+          <label class="form-label" for="import-backup-file">Restaurar de arquivo (.json)</label>
+          <input type="file" id="import-backup-file" class="form-input" style="padding-top: 6px;" accept=".json" onchange="importBackupJSON(event)" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-confirm" class="modal-backdrop hidden">
+    <div class="modal-box" style="max-width: 400px;">
+      <h3 id="confirm-title" style="font-size: 15px; font-weight: 700; margin-bottom: 8px;">Confirmar ação</h3>
+      <p id="confirm-message" class="text-sm text-secondary" style="margin-bottom: 20px;">Tem certeza?</p>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="btn btn-secondary btn-sm" id="confirm-cancel-btn">Cancelar</button>
+        <button type="button" class="btn btn-danger btn-sm" id="confirm-ok-btn">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-sheets-config" class="modal-backdrop hidden" onclick="closeModalOnBackdrop(event, 'modal-sheets-config')">
+    <div class="modal-box" style="max-width: 640px;">
+      <div class="flex items-center justify-between" style="margin-bottom: 12px;">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h3 style="font-size: 15px; font-weight: 700;">Banco de Dados Google Sheets</h3>
+          <span id="modal-sheets-badge" class="badge">Desconectado</span>
+        </div>
+        <button type="button" class="btn-icon" style="width: 30px; height: 30px;" onclick="closeModal('modal-sheets-config')">✕</button>
+      </div>
+
+      <p class="text-sm text-secondary" style="margin-bottom: 12px;">
+        Conecte uma planilha do Google Drive para salvar usuários (com senha criptografada em SHA-256), listas, itens e histórico de preços na nuvem gratuitamente.
+      </p>
+
+      <div class="step-list">
+        <div><strong>1.</strong> Crie uma nova planilha em <strong>sheets.new</strong> e abra <strong>Extensões → Apps Script</strong>.</div>
+        <div><strong>2.</strong> Apague o código existente, cole o script abaixo (ele cria e atualiza as 4 abas automaticamente) e salve.</div>
+        <div><strong>3.</strong> Clique em <strong>Implantar → Nova implantação → App da Web</strong>. Em <em>"Quem pode acessar"</em>, selecione <strong>Qualquer pessoa</strong> e cole a URL abaixo.</div>
+      </div>
+
+      <div id="sheets-error-banner" class="hidden" style="margin-bottom: 14px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--late-bg); border: 1px solid var(--late-border); color: var(--late-fg); font-size: 12.5px;">
+        <div class="font-bold" style="margin-bottom: 4px;">Último erro de sincronização:</div>
+        <div id="sheets-error-details" style="word-break: break-word;"></div>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 14px;">
+        <label class="form-label" for="sheets-webapp-url">URL do Web App (Google Apps Script)</label>
+        <div class="flex gap-2 flex-wrap">
+          <input type="url" id="sheets-webapp-url" class="form-input mono" style="flex: 1; min-width: 220px; font-size: 12px;" placeholder="https://script.google.com/macros/s/.../exec" />
+          <button type="button" id="btn-test-sheets" class="btn btn-primary" onclick="testAndSaveSheetsUrl()">
+            Testar &amp; Salvar
+          </button>
+        </div>
+        <div class="flex items-center justify-between flex-wrap gap-2" style="margin-top: 6px;">
+          <span class="text-xs text-muted">Você pode desconectar a qualquer momento para usar apenas armazenamento local.</span>
+          <div class="flex gap-2">
+            <button type="button" id="btn-retry-sync" class="btn btn-secondary btn-sm hidden" onclick="retryManualSync()">Tentar Sincronizar</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="disconnectSheetsUrl()">Desconectar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <div class="flex items-center justify-between" style="margin-bottom: 4px;">
+          <label class="form-label">Código do Google Apps Script (Code.gs)</label>
+          <button type="button" class="btn btn-accent btn-sm" onclick="copyAppsScriptCode()">
+            Copiar Código
+          </button>
+        </div>
+        <pre id="apps-script-code-preview" class="code-box"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       SINCRONIZAÇÃO DE TEMA (COMPARTILHADO COM FLUXO & SAÚDE E HUB)
+       ========================================================================== */
+    const THEME_KEY = 'controle_saude_theme';
+
+    function applyTheme(theme) {
+      const dark = theme === 'dark';
+      document.documentElement.classList.toggle('dark', dark);
+      if (currentView === 'history') {
+        requestAnimationFrame(() => renderHistoryView());
+      }
+    }
+
+    function toggleTheme() {
+      const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+      applyTheme(next);
+      try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+      try { window.parent.postMessage({ type: 'hub-theme-change', theme: next }, '*'); } catch (e) {}
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === THEME_KEY && (e.newValue === 'dark' || e.newValue === 'light')) {
+        applyTheme(e.newValue);
+      }
+    });
+
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'hub-theme-change' && (e.data.theme === 'dark' || e.data.theme === 'light')) {
+        applyTheme(e.data.theme);
+      }
+      if (e.data && e.data.type === 'hub-auth-change') {
+        if (e.data.user && e.data.user.id) {
+          if (!currentUser || currentUser.id !== e.data.user.id) {
+            startUserSession(e.data.user, isSheetsConfigured());
+          }
+        } else if (currentUser) {
+          handleLogout(false);
+        }
+      }
+    });
+
+    /* ==========================================================================
+       ESTADO GLOBAL & CHAVES DE PERSISTÊNCIA
+       ========================================================================== */
+    const STORAGE_KEYS = {
+      USERS: 'mercadotrack_users_v1',
+      SESSION: 'mercadotrack_session_v1',
+      DATA_PREFIX: 'mercadotrack_userdata_v1_',
+      SHEETS_URL: 'mercadotrack_sheets_webapp_url_v1'
+    };
+
+    const MONTH_NAMES_SHORT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+    const VIEW_META = {
+      lists: {
+        title: 'Minhas Listas',
+        subtitle: 'Organize suas compras do mês e planeje o orçamento antes de ir ao mercado.'
+      },
+      shop: {
+        title: 'Modo Mercado',
+        subtitle: 'Marque o que colocou no carrinho, digite o preço e compare na hora com meses anteriores.'
+      },
+      history: {
+        title: 'Histórico & Inflação Pessoal',
+        subtitle: 'Acompanhe seus gastos mensais e descubra quais produtos ficaram mais caros ou mais baratos.'
+      }
+    };
+
+    const APPS_SCRIPT_TEMPLATE = `/**
+ * MercadoTrack - Backend Google Sheets (Apps Script)
+ * Cria e migra automaticamente as abas: Usuarios, Listas, Itens, Historico
+ */
+var SHEET_SCHEMAS = {
+  'Usuarios': ['id', 'name', 'email', 'passwordHash', 'createdAt'],
+  'Listas': ['id', 'userId', 'name', 'store', 'monthRef', 'budget', 'createdAt'],
+  'Itens': ['id', 'listId', 'userId', 'name', 'category', 'qty', 'unit', 'inCart', 'unitPrice'],
+  'Historico': ['id', 'userId', 'listName', 'monthRef', 'date', 'store', 'total', 'itemsJson']
+};
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.tryLock(10000);
+  try {
+    var payload = JSON.parse(e.postData.contents);
+    var action = payload.action;
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    ensureSheets_(ss);
+
+    if (action === 'ping') {
+      return jsonOut_({ ok: true, sheetName: ss.getName() });
+    }
+
+    if (action === 'register') {
+      var uSheet = ss.getSheetByName('Usuarios');
+      var users = getRows_(uSheet);
+      var email = String(payload.email || '').trim().toLowerCase();
+      if (users.some(function(u) { return String(u.email).toLowerCase() === email; })) {
+        return jsonOut_({ ok: false, error: 'Este e-mail já está cadastrado na planilha.' });
+      }
+      var id = 'usr_' + new Date().getTime();
+      uSheet.appendRow([id, payload.name, email, payload.passwordHash, new Date().toISOString()]);
+      return jsonOut_({ ok: true, user: { id: id, name: payload.name, email: email } });
+    }
+
+    if (action === 'login') {
+      var uSheet = ss.getSheetByName('Usuarios');
+      var users = getRows_(uSheet);
+      var email = String(payload.email || '').trim().toLowerCase();
+      var found = users.find(function(u) {
+        return String(u.email).toLowerCase() === email && String(u.passwordHash) === String(payload.passwordHash);
+      });
+      if (!found) {
+        return jsonOut_({ ok: false, error: 'E-mail ou senha inválidos na planilha.' });
+      }
+      return jsonOut_({ ok: true, user: { id: found.id, name: found.name, email: found.email } });
+    }
+
+    if (action === 'loadUserData') {
+      var userId = String(payload.userId);
+      var lists = getRows_(ss.getSheetByName('Listas'))
+        .filter(function(r) { return String(r.userId) === userId; })
+        .map(function(r) {
+          return {
+            id: String(r.id),
+            name: String(r.name),
+            store: String(r.store || ''),
+            monthRef: String(r.monthRef),
+            budget: Number(r.budget) || 0,
+            createdAt: String(r.createdAt || ''),
+            items: []
+          };
+        });
+
+      var items = getRows_(ss.getSheetByName('Itens'))
+        .filter(function(r) { return String(r.userId) === userId; });
+
+      items.forEach(function(it) {
+        var targetList = lists.find(function(l) { return l.id === String(it.listId); });
+        if (targetList) {
+          targetList.items.push({
+            id: String(it.id),
+            name: String(it.name),
+            category: String(it.category),
+            qty: Number(it.qty) || 1,
+            unit: String(it.unit || 'un'),
+            inCart: String(it.inCart) === 'true' || it.inCart === true,
+            unitPrice: Number(it.unitPrice) || 0
+          });
+        }
+      });
+
+      var history = getRows_(ss.getSheetByName('Historico'))
+        .filter(function(r) { return String(r.userId) === userId; })
+        .map(function(r) {
+          var parsedItems = [];
+          try { parsedItems = JSON.parse(r.itemsJson || '[]'); } catch (err) {}
+          return {
+            id: String(r.id),
+            listName: String(r.listName),
+            monthRef: String(r.monthRef),
+            date: String(r.date),
+            store: String(r.store),
+            total: Number(r.total) || 0,
+            items: parsedItems
+          };
+        });
+
+      return jsonOut_({ ok: true, data: { lists: lists, history: history } });
+    }
+
+    if (action === 'syncUserData') {
+      var userId = String(payload.userId);
+      var data = payload.data || { lists: [], history: [] };
+
+      var listRows = (data.lists || []).map(function(l) {
+        return [l.id, userId, l.name, l.store || '', l.monthRef, Number(l.budget) || 0, l.createdAt || ''];
+      });
+      replaceUserRows_(ss.getSheetByName('Listas'), SHEET_SCHEMAS['Listas'], userId, listRows);
+
+      var itemRows = [];
+      (data.lists || []).forEach(function(l) {
+        (l.items || []).forEach(function(it) {
+          itemRows.push([
+            it.id, l.id, userId, it.name, it.category,
+            Number(it.qty) || 1, it.unit || 'un',
+            Boolean(it.inCart), Number(it.unitPrice) || 0
+          ]);
+        });
+      });
+      replaceUserRows_(ss.getSheetByName('Itens'), SHEET_SCHEMAS['Itens'], userId, itemRows);
+
+      var histRows = (data.history || []).map(function(h) {
+        return [
+          h.id, userId, h.listName, h.monthRef, h.date,
+          h.store, Number(h.total) || 0, JSON.stringify(h.items || [])
+        ];
+      });
+      replaceUserRows_(ss.getSheetByName('Historico'), SHEET_SCHEMAS['Historico'], userId, histRows);
+
+      return jsonOut_({ ok: true });
+    }
+
+    return jsonOut_({ ok: false, error: 'Ação desconhecida: ' + action });
+  } catch (err) {
+    return jsonOut_({ ok: false, error: err.toString() });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function ensureSheets_(ss) {
+  Object.keys(SHEET_SCHEMAS).forEach(function(name) {
+    var sheet = ss.getSheetByName(name);
+    if (!sheet) {
+      sheet = ss.insertSheet(name);
+      sheet.appendRow(SHEET_SCHEMAS[name]);
+      sheet.getRange(1, 1, 1, SHEET_SCHEMAS[name].length).setFontWeight('bold');
+    } else if (sheet.getLastRow() === 0) {
+      sheet.appendRow(SHEET_SCHEMAS[name]);
+      sheet.getRange(1, 1, 1, SHEET_SCHEMAS[name].length).setFontWeight('bold');
+    }
+  });
+}
+
+function getRows_(sheet) {
+  var values = sheet.getDataRange().getValues();
+  if (values.length < 2) return [];
+  var headers = values[0];
+  return values.slice(1).map(function(row) {
+    var obj = {};
+    headers.forEach(function(h, idx) { obj[h] = row[idx]; });
+    return obj;
+  });
+}
+
+function replaceUserRows_(sheet, expectedHeaders, userId, newRows) {
+  var existingObjs = getRows_(sheet);
+  var keptRows = existingObjs
+    .filter(function(obj) { return String(obj.userId) !== userId; })
+    .map(function(obj) {
+      return expectedHeaders.map(function(h) {
+        return obj[h] !== undefined && obj[h] !== null ? obj[h] : '';
+      });
+    });
+
+  var finalRows = [expectedHeaders].concat(keptRows).concat(newRows);
+  sheet.clearContents();
+  if (finalRows.length > 0) {
+    sheet.getRange(1, 1, finalRows.length, expectedHeaders.length).setValues(finalRows);
+    sheet.getRange(1, 1, 1, expectedHeaders.length).setFontWeight('bold');
+  }
+}
+
+function jsonOut_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+
+    let currentUser = null;
+    let userData = {
+      lists: [],
+      history: [],
+      activeListId: null
+    };
+    let currentView = 'lists';
+    let sheetsSyncTimer = null;
+    let lastSyncError = '';
+
+    /* ==========================================================================
+       INTEGRAÇÃO GOOGLE SHEETS (APPS SCRIPT) & CRIPTOGRAFIA SHA-256
+       ========================================================================== */
+    function getSheetsUrl() {
+      return (localStorage.getItem(STORAGE_KEYS.SHEETS_URL) || '').trim();
+    }
+
+    function isSheetsConfigured() {
+      return getSheetsUrl().length > 0;
+    }
+
+    async function hashPasswordSHA256(plainText) {
+      if (window.crypto && window.crypto.subtle) {
+        const encoder = new TextEncoder();
+        const data = encoder.encode(plainText);
+        const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      let hash = 5381;
+      for (let i = 0; i < plainText.length; i++) {
+        hash = ((hash << 5) + hash) + plainText.charCodeAt(i);
+      }
+      return 'fb_' + (hash >>> 0).toString(16);
+    }
+
+    async function callSheetsAPI(payload) {
+      const url = getSheetsUrl();
+      if (!url) throw new Error('URL do Google Sheets não configurada.');
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        throw new Error(`Erro HTTP ${response.status} ao comunicar com Google Sheets.`);
+      }
+
+      const json = await response.json();
+      if (!json.ok) {
+        throw new Error(json.error || 'Erro retornado pela planilha.');
+      }
+      return json;
+    }
+
+    function updateSyncStatusUI(state = 'idle') {
+      const configured = isSheetsConfigured();
+      const pills = [
+        { pill: document.getElementById('auth-sync-pill'), text: document.getElementById('auth-sync-text'), mobile: false },
+        { pill: document.getElementById('desktop-sync-pill'), text: document.getElementById('desktop-sync-text'), mobile: false },
+        { pill: document.getElementById('mobile-sync-pill'), text: document.getElementById('mobile-sync-text'), mobile: true }
+      ];
+
+      pills.forEach(({ pill, text, mobile }) => {
+        if (!pill || !text) return;
+        pill.classList.remove('connected', 'syncing', 'error');
+
+        if (!configured) {
+          text.textContent = mobile ? 'Local' : 'Modo Local (Conectar Sheets)';
+          return;
+        }
+
+        if (state === 'syncing') {
+          pill.classList.add('syncing');
+          text.textContent = mobile ? 'Sync...' : 'Sincronizando Sheets...';
+        } else if (state === 'error') {
+          pill.classList.add('error');
+          text.textContent = mobile ? 'Erro' : 'Falha na Sincronização';
+        } else {
+          pill.classList.add('connected');
+          text.textContent = mobile ? 'Sheets' : 'Google Sheets (Ativo)';
+        }
+      });
+
+      const modalBadge = document.getElementById('modal-sheets-badge');
+      if (modalBadge) {
+        if (configured) {
+          modalBadge.textContent = 'Conectado';
+          modalBadge.className = 'badge badge-emerald';
+        } else {
+          modalBadge.textContent = 'Desconectado';
+          modalBadge.className = 'badge';
+        }
+      }
+    }
+
+    function openSheetsConfigModal() {
+      document.getElementById('sheets-webapp-url').value = getSheetsUrl();
+      document.getElementById('apps-script-code-preview').textContent = APPS_SCRIPT_TEMPLATE;
+      updateSheetsErrorBanner();
+      updateSyncStatusUI();
+      openModal('modal-sheets-config');
+    }
+
+    function updateSheetsErrorBanner() {
+      const banner = document.getElementById('sheets-error-banner');
+      const details = document.getElementById('sheets-error-details');
+      const retryBtn = document.getElementById('btn-retry-sync');
+      if (lastSyncError) {
+        details.textContent = lastSyncError;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+      if (retryBtn) {
+        retryBtn.classList.toggle('hidden', !currentUser || !isSheetsConfigured());
+      }
+    }
+
+    async function retryManualSync() {
+      if (!currentUser || !isSheetsConfigured()) return;
+      updateSyncStatusUI('syncing');
+      const ok = await pushUserDataToSheets();
+      updateSheetsErrorBanner();
+      if (ok) showToast('Dados sincronizados com o Google Sheets!');
+    }
+
+    function disconnectSheetsUrl() {
+      localStorage.removeItem(STORAGE_KEYS.SHEETS_URL);
+      document.getElementById('sheets-webapp-url').value = '';
+      lastSyncError = '';
+      updateSheetsErrorBanner();
+      updateSyncStatusUI('idle');
+      showToast('Google Sheets desconectado. Usando armazenamento local.');
+    }
+
+    async function testAndSaveSheetsUrl() {
+      const input = document.getElementById('sheets-webapp-url');
+      const btn = document.getElementById('btn-test-sheets');
+      const url = input.value.trim();
+
+      if (!url || !url.startsWith('http')) {
+        showToast('Informe uma URL válida do Google Apps Script (https://script.google.com/...).', 'warning');
+        return;
+      }
+
+      const prevUrl = getSheetsUrl();
+      localStorage.setItem(STORAGE_KEYS.SHEETS_URL, url);
+      btn.disabled = true;
+      btn.textContent = 'Testando...';
+      updateSyncStatusUI('syncing');
+
+      try {
+        const res = await callSheetsAPI({ action: 'ping' });
+        lastSyncError = '';
+        updateSyncStatusUI('connected');
+        updateSheetsErrorBanner();
+        showToast(`Conectado à planilha "${res.sheetName || 'Google Sheets'}"!`);
+
+        if (currentUser) await pushUserDataToSheets();
+      } catch (err) {
+        if (prevUrl) localStorage.setItem(STORAGE_KEYS.SHEETS_URL, prevUrl);
+        else localStorage.removeItem(STORAGE_KEYS.SHEETS_URL);
+        lastSyncError = err && err.message ? err.message : String(err);
+        updateSyncStatusUI(prevUrl ? 'error' : 'idle');
+        updateSheetsErrorBanner();
+        showToast(`Falha ao conectar: ${lastSyncError}`, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Testar & Salvar';
+      }
+    }
+
+    function copyAppsScriptCode() {
+      const textarea = document.createElement('textarea');
+      textarea.value = APPS_SCRIPT_TEMPLATE;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Código do Google Apps Script copiado!');
+      } catch {
+        showToast('Não foi possível copiar automaticamente. Selecione o texto na caixa.', 'warning');
+      }
+      textarea.remove();
+    }
+
+    /* ==========================================================================
+       UTILITÁRIOS DE FORMATAÇÃO, MODAIS & TOASTS
+       ========================================================================== */
+    function formatBRL(value) {
+      return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function formatMonthRef(ym) {
+      if (!ym || !ym.includes('-')) return ym || '—';
+      const [year, month] = ym.split('-');
+      const idx = parseInt(month, 10) - 1;
+      return `${MONTH_NAMES_SHORT[idx] || month}/${year}`;
+    }
+
+    function formatDateBR(isoDate) {
+      if (!isoDate) return '—';
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return isoDate;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function getCurrentMonthISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function getTodayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function generateId(prefix) {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function normalizeProductName(name) {
+      return String(name || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        el.style.transition = 'all 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 3600);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function closeModalOnBackdrop(event, id) { if (event.target.id === id) closeModal(id); }
+
+    function showConfirmDialog(title, message) {
+      return new Promise(resolve => {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        const okBtn = document.getElementById('confirm-ok-btn');
+        const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+        const cleanup = (result) => {
+          closeModal('modal-confirm');
+          okBtn.onclick = null;
+          cancelBtn.onclick = null;
+          resolve(result);
+        };
+
+        okBtn.onclick = () => cleanup(true);
+        cancelBtn.onclick = () => cleanup(false);
+        openModal('modal-confirm');
+      });
+    }
+
+    /* ==========================================================================
+       PERSISTÊNCIA LOCAL + SINCRONIZAÇÃO GOOGLE SHEETS
+       ========================================================================== */
+    function getStoredUsers() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]'); }
+      catch { return []; }
+    }
+
+    function saveStoredUsers(users) {
+      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+    }
+
+    function loadUserData(userId) {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.DATA_PREFIX + userId);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          userData = {
+            lists: Array.isArray(parsed.lists) ? parsed.lists : [],
+            history: Array.isArray(parsed.history) ? parsed.history : [],
+            activeListId: parsed.activeListId || (parsed.lists?.[0]?.id || null)
+          };
+          return;
+        }
+      } catch {}
+      userData = { lists: [], history: [], activeListId: null };
+    }
+
+    function saveUserData() {
+      if (!currentUser) return;
+      localStorage.setItem(STORAGE_KEYS.DATA_PREFIX + currentUser.id, JSON.stringify(userData));
+
+      if (isSheetsConfigured()) {
+        updateSyncStatusUI('syncing');
+        clearTimeout(sheetsSyncTimer);
+        sheetsSyncTimer = setTimeout(() => { pushUserDataToSheets(); }, 900);
+      }
+    }
+
+    async function pushUserDataToSheets() {
+      if (!currentUser || !isSheetsConfigured()) return false;
+      try {
+        await callSheetsAPI({
+          action: 'syncUserData',
+          userId: currentUser.id,
+          data: { lists: userData.lists, history: userData.history }
+        });
+        lastSyncError = '';
+        updateSyncStatusUI('connected');
+        updateSheetsErrorBanner();
+        return true;
+      } catch (err) {
+        lastSyncError = err && err.message ? err.message : String(err);
+        console.error('Erro ao sincronizar com Google Sheets:', err);
+        updateSyncStatusUI('error');
+        updateSheetsErrorBanner();
+        showToast(`Falha ao sincronizar com Sheets: ${lastSyncError}`, 'error');
+        return false;
+      }
+    }
+
+    /* ==========================================================================
+       AUTENTICAÇÃO
+       ========================================================================== */
+    function switchAuthTab(tab) {
+      const isLogin = tab === 'login';
+      document.getElementById('tab-login').classList.toggle('active', isLogin);
+      document.getElementById('tab-register').classList.toggle('active', !isLogin);
+      document.getElementById('login-form').classList.toggle('hidden', !isLogin);
+      document.getElementById('register-form').classList.toggle('hidden', isLogin);
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value.trim();
+      const email = document.getElementById('reg-email').value.trim().toLowerCase();
+      const password = document.getElementById('reg-password').value;
+
+      const btn = document.getElementById('register-submit-btn');
+      btn.disabled = true;
+      btn.textContent = isSheetsConfigured() ? 'Cadastrando no Google Sheets...' : 'Cadastrando...';
+
+      try {
+        const passwordHash = await hashPasswordSHA256(password);
+
+        if (isSheetsConfigured()) {
+          updateSyncStatusUI('syncing');
+          const res = await callSheetsAPI({ action: 'register', name, email, passwordHash });
+          updateSyncStatusUI('connected');
+          await startUserSession(res.user, true);
+          showToast(`Conta criada na planilha Google Sheets! Bem-vindo(a), ${name}.`);
+        } else {
+          const users = getStoredUsers();
+          if (users.some(u => u.email === email)) {
+            showToast('Este e-mail já está cadastrado. Faça login.', 'error');
+            return;
+          }
+          const newUser = { id: generateId('usr'), name, email, passwordHash };
+          users.push(newUser);
+          saveStoredUsers(users);
+          await startUserSession(newUser, false);
+          showToast(`Bem-vindo(a), ${name}! Conta criada localmente.`);
+        }
+      } catch (err) {
+        updateSyncStatusUI('error');
+        showToast(err.message || 'Erro ao cadastrar usuário.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Cadastrar e Entrar';
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const password = document.getElementById('login-password').value;
+
+      const btn = document.getElementById('login-submit-btn');
+      btn.disabled = true;
+      btn.textContent = isSheetsConfigured() ? 'Autenticando no Sheets...' : 'Entrando...';
+
+      try {
+        const passwordHash = await hashPasswordSHA256(password);
+
+        if (isSheetsConfigured()) {
+          updateSyncStatusUI('syncing');
+          const res = await callSheetsAPI({ action: 'login', email, passwordHash });
+          updateSyncStatusUI('connected');
+          await startUserSession(res.user, true);
+          showToast(`Conectado via Google Sheets! Olá, ${res.user.name}.`);
+        } else {
+          const users = getStoredUsers();
+          const user = users.find(u =>
+            u.email === email && (u.passwordHash === passwordHash || u.password === password)
+          );
+          if (!user) {
+            showToast('E-mail ou senha incorretos.', 'error');
+            return;
+          }
+          await startUserSession(user, false);
+          showToast(`Olá, ${user.name}!`);
+        }
+      } catch (err) {
+        updateSyncStatusUI('error');
+        showToast(err.message || 'Erro ao autenticar.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Acessar Minhas Listas';
+      }
+    }
+
+    async function startUserSession(user, fetchFromSheets = false) {
+      currentUser = user;
+      const sessionPayload = { id: user.id, name: user.name, email: user.email };
+      localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(sessionPayload));
+      try { window.parent.postMessage({ type: 'hub-auth-change', user: sessionPayload }, '*'); } catch (e) {}
+      loadUserData(user.id);
+
+      document.getElementById('sidebar-user-name').textContent = user.name;
+      document.getElementById('sidebar-user-email').textContent = user.email;
+
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-screen').classList.remove('hidden');
+      updateSyncStatusUI();
+
+      if (fetchFromSheets && isSheetsConfigured()) {
+        updateSyncStatusUI('syncing');
+        try {
+          const res = await callSheetsAPI({ action: 'loadUserData', userId: user.id });
+          if (res.data) {
+            userData.lists = res.data.lists || [];
+            userData.history = res.data.history || [];
+            if (!userData.lists.some(l => l.id === userData.activeListId)) {
+              userData.activeListId = userData.lists[0]?.id || null;
+            }
+            localStorage.setItem(STORAGE_KEYS.DATA_PREFIX + user.id, JSON.stringify(userData));
+          }
+          updateSyncStatusUI('connected');
+        } catch {
+          updateSyncStatusUI('error');
+          showToast('Não foi possível baixar dados recentes da planilha; exibindo cache local.', 'warning');
+        }
+      }
+
+      navigateTo('lists');
+    }
+
+    function handleLogout(broadcast = true) {
+      currentUser = null;
+      localStorage.removeItem(STORAGE_KEYS.SESSION);
+      document.getElementById('app-screen').classList.add('hidden');
+      document.getElementById('auth-screen').classList.remove('hidden');
+      document.getElementById('login-password').value = '';
+      updateSyncStatusUI();
+      if (broadcast) {
+        try { window.parent.postMessage({ type: 'hub-auth-change', user: null }, '*'); } catch (e) {}
+        showToast('Você saiu da sua conta.');
+      }
+    }
+
+    /* ==========================================================================
+       NAVEGAÇÃO ENTRE VIEWS
+       ========================================================================== */
+    function navigateTo(view) {
+      currentView = view;
+      ['lists', 'shop', 'history'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+      });
+
+      document.querySelectorAll('.nav-item, .mobile-nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === view);
+      });
+
+      if (VIEW_META[view]) {
+        document.getElementById('topbar-title').textContent = VIEW_META[view].title;
+        document.getElementById('topbar-subtitle').textContent = VIEW_META[view].subtitle;
+      }
+
+      if (view === 'lists') renderListsView();
+      if (view === 'shop') renderShopView();
+      if (view === 'history') renderHistoryView();
+    }
+
+    /* ==========================================================================
+       VIEW 1: GESTÃO DE LISTAS
+       ========================================================================== */
+    function getActiveList() {
+      return userData.lists.find(l => l.id === userData.activeListId) || userData.lists[0] || null;
+    }
+
+    function openNewListModal() {
+      const ym = getCurrentMonthISO();
+      document.getElementById('new-list-month').value = ym;
+      document.getElementById('new-list-name').value = `Compra do Mês - ${formatMonthRef(ym)}`;
+      document.getElementById('new-list-store').value = '';
+      document.getElementById('new-list-budget').value = '800';
+      openModal('modal-new-list');
+    }
+
+    function handleCreateList(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-list-name').value.trim();
+      const store = document.getElementById('new-list-store').value.trim();
+      const monthRef = document.getElementById('new-list-month').value;
+      const budget = parseFloat(document.getElementById('new-list-budget').value) || 0;
+
+      const newList = {
+        id: generateId('lst'),
+        name, store, monthRef, budget,
+        createdAt: new Date().toISOString(),
+        items: []
+      };
+
+      userData.lists.unshift(newList);
+      userData.activeListId = newList.id;
+      saveUserData();
+      closeModal('modal-new-list');
+      renderListsView();
+      if (currentView === 'shop') renderShopView();
+      showToast(`Lista "${name}" criada!`);
+    }
+
+    function selectList(listId) {
+      userData.activeListId = listId;
+      saveUserData();
+      renderListsView();
+    }
+
+    async function deleteList(event, listId) {
+      event.stopPropagation();
+      const list = userData.lists.find(l => l.id === listId);
+      if (!list) return;
+
+      const confirmed = await showConfirmDialog(
+        'Excluir Lista',
+        `Deseja realmente excluir "${list.name}" e todos os seus itens?`
+      );
+      if (!confirmed) return;
+
+      userData.lists = userData.lists.filter(l => l.id !== listId);
+      if (userData.activeListId === listId) {
+        userData.activeListId = userData.lists[0]?.id || null;
+      }
+      saveUserData();
+      renderListsView();
+      showToast('Lista removida.');
+    }
+
+    function duplicateActiveList() {
+      const active = getActiveList();
+      if (!active) return;
+
+      const [y, m] = (active.monthRef || getCurrentMonthISO()).split('-').map(Number);
+      const nextDate = new Date(y, m, 1);
+      const nextMonthRef = `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, '0')}`;
+
+      const copy = {
+        id: generateId('lst'),
+        name: `Compra - ${formatMonthRef(nextMonthRef)}`,
+        store: active.store || '',
+        monthRef: nextMonthRef,
+        budget: active.budget,
+        createdAt: new Date().toISOString(),
+        items: active.items.map(it => ({
+          ...it, id: generateId('it'), inCart: false, unitPrice: 0
+        }))
+      };
+
+      userData.lists.unshift(copy);
+      userData.activeListId = copy.id;
+      saveUserData();
+      renderListsView();
+      showToast(`Lista duplicada para ${formatMonthRef(nextMonthRef)}!`);
+    }
+
+    function handleAddItem(e) {
+      e.preventDefault();
+      const active = getActiveList();
+      if (!active) return;
+
+      const name = document.getElementById('item-name-input').value.trim();
+      const category = document.getElementById('item-category-input').value;
+      const qty = parseFloat(document.getElementById('item-qty-input').value) || 1;
+      const unit = document.getElementById('item-unit-input').value;
+
+      active.items.push({
+        id: generateId('it'),
+        name, category, qty, unit,
+        inCart: false, unitPrice: 0
+      });
+
+      document.getElementById('item-name-input').value = '';
+      document.getElementById('item-qty-input').value = '1';
+      document.getElementById('item-name-input').focus();
+
+      saveUserData();
+      renderListsView();
+    }
+
+    function updateItemQty(itemId, delta) {
+      const active = getActiveList();
+      if (!active) return;
+      const item = active.items.find(i => i.id === itemId);
+      if (!item) return;
+      item.qty = Math.max(0.5, Math.round((Number(item.qty) + delta) * 100) / 100);
+      saveUserData();
+      renderListsView();
+    }
+
+    function removeItemFromList(itemId) {
+      const active = getActiveList();
+      if (!active) return;
+      active.items = active.items.filter(i => i.id !== itemId);
+      saveUserData();
+      renderListsView();
+    }
+
+    function populateAutocompleteDatalist() {
+      const datalist = document.getElementById('known-products-datalist');
+      const names = new Set();
+      userData.history.forEach(h => (h.items || []).forEach(i => names.add(i.name)));
+      userData.lists.forEach(l => (l.items || []).forEach(i => names.add(i.name)));
+      datalist.innerHTML = Array.from(names).sort().map(n => `<option value="${escapeHTML(n)}"></option>`).join('');
+
+      const storesDatalist = document.getElementById('known-stores-datalist');
+      if (storesDatalist) {
+        const stores = new Set();
+        userData.history.forEach(h => { if (h.store) stores.add(h.store); });
+        userData.lists.forEach(l => { if (l.store) stores.add(l.store); });
+        storesDatalist.innerHTML = Array.from(stores).sort().map(s => `<option value="${escapeHTML(s)}"></option>`).join('');
+      }
+    }
+
+    function handleActiveListStoreChange(value) {
+      const active = getActiveList();
+      if (!active) return;
+      active.store = value.trim();
+      saveUserData();
+      renderListsView();
+      showToast(active.store ? `Local atualizado para "${active.store}".` : 'Local da compra removido.');
+    }
+
+    function renderListsView() {
+      populateAutocompleteDatalist();
+      const container = document.getElementById('lists-cards-container');
+      const editor = document.getElementById('active-list-editor');
+
+      if (userData.lists.length === 0) {
+        container.innerHTML = `
+          <div class="card" style="grid-column: 1 / -1; text-align: center; padding: 36px 20px;">
+            <p class="text-lg font-bold" style="margin-bottom: 6px;">Você ainda não tem listas</p>
+            <p class="text-sm text-muted" style="margin-bottom: 16px;">Crie sua primeira lista mensal para começar a organizar suas compras.</p>
+            <button type="button" class="btn btn-primary" onclick="openNewListModal()">+ Criar Primeira Lista</button>
+          </div>
+        `;
+        editor.classList.add('hidden');
+        return;
+      }
+
+      const active = getActiveList();
+      userData.activeListId = active.id;
+
+      container.innerHTML = userData.lists.map(list => {
+        const isSelected = list.id === active.id;
+        const inCartCount = list.items.filter(i => i.inCart).length;
+        const currentTotal = list.items.reduce((sum, i) => sum + (i.inCart ? (Number(i.qty) * Number(i.unitPrice || 0)) : 0), 0);
+
+        return `
+          <div class="list-card ${isSelected ? 'selected' : ''}" onclick="selectList('${list.id}')">
+            <div class="flex items-center justify-between gap-2">
+              <span class="badge badge-sky mono">${formatMonthRef(list.monthRef)}</span>
+              <button type="button" class="btn-icon" style="width: 28px; height: 28px;" title="Excluir lista" onclick="deleteList(event, '${list.id}')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                </svg>
+              </button>
+            </div>
+            <div>
+              <div class="font-bold" style="font-size: 14.5px;">${escapeHTML(list.name)}</div>
+              ${list.store ? `<div class="text-xs text-amber" style="margin-top: 2px;">${escapeHTML(list.store)}</div>` : ''}
+              <div class="text-xs text-muted" style="margin-top: 2px;">${list.items.length} itens • ${inCartCount} no carrinho</div>
+            </div>
+            <div class="flex items-center justify-between text-xs mono" style="padding-top: 8px; border-top: 1px solid var(--border-subtle);">
+              <span class="text-muted">Orçamento: <strong style="color: var(--text-primary);">${formatBRL(list.budget)}</strong></span>
+              <span class="text-teal font-bold">${formatBRL(currentTotal)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      editor.classList.remove('hidden');
+      document.getElementById('editor-list-title').textContent = active.name;
+      document.getElementById('editor-list-month').textContent = formatMonthRef(active.monthRef);
+      const storeBadge = document.getElementById('editor-list-store');
+      if (active.store) {
+        storeBadge.textContent = active.store;
+        storeBadge.classList.remove('hidden');
+      } else {
+        storeBadge.classList.add('hidden');
+      }
+      const storeInput = document.getElementById('editor-store-input');
+      if (storeInput) storeInput.value = active.store || '';
+      document.getElementById('editor-list-budget').textContent = `Orçamento: ${formatBRL(active.budget)}`;
+      document.getElementById('editor-list-summary').textContent = `${active.items.length} produto(s) planejado(s)`;
+
+      const itemsEl = document.getElementById('editor-items-list');
+      if (active.items.length === 0) {
+        itemsEl.innerHTML = `<div class="text-sm text-muted" style="text-align: center; padding: 20px;">Adicione produtos acima para montar sua lista.</div>`;
+        return;
+      }
+
+      itemsEl.innerHTML = active.items.map(item => {
+        const lastHist = getLastHistoricalPrice(item.name);
+        const histHint = lastHist
+          ? `<span class="text-xs text-muted mono">Último preço: ${formatBRL(lastHist.unitPrice)} (${formatMonthRef(lastHist.monthRef)})</span>`
+          : '';
+
+        return `
+          <div class="item-row">
+            <div style="min-width: 0;">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-semibold">${escapeHTML(item.name)}</span>
+                <span class="badge">${escapeHTML(item.category)}</span>
+              </div>
+              ${histHint}
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" class="btn-icon" style="width: 28px; height: 28px;" onclick="updateItemQty('${item.id}', -1)">−</button>
+              <span class="text-sm font-semibold mono" style="min-width: 52px; text-align: center;">${item.qty} ${escapeHTML(item.unit)}</span>
+              <button type="button" class="btn-icon" style="width: 28px; height: 28px;" onclick="updateItemQty('${item.id}', 1)">+</button>
+              <button type="button" class="btn-icon" style="width: 28px; height: 28px; color: var(--late-fg);" title="Remover" onclick="removeItemFromList('${item.id}')">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* ==========================================================================
+       VIEW 2: MODO MERCADO & COMPARADOR INSTANTÂNEO DE INFLAÇÃO
+       ========================================================================== */
+    function getLastHistoricalPrice(productName) {
+      const target = normalizeProductName(productName);
+      if (!target) return null;
+
+      const sorted = [...userData.history].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      for (const receipt of sorted) {
+        const found = (receipt.items || []).find(i => normalizeProductName(i.name) === target && Number(i.unitPrice) > 0);
+        if (found) {
+          return { unitPrice: Number(found.unitPrice), monthRef: receipt.monthRef, store: receipt.store };
+        }
+      }
+      return null;
+    }
+
+    function buildInflationBadgeHTML(productName, currentUnitPrice) {
+      const last = getLastHistoricalPrice(productName);
+      if (!last) return `<span class="badge">1ª compra registrada</span>`;
+      if (!currentUnitPrice || currentUnitPrice <= 0) {
+        return `<span class="badge mono">Último: ${formatBRL(last.unitPrice)} (${formatMonthRef(last.monthRef)})</span>`;
+      }
+
+      const diffPct = ((currentUnitPrice - last.unitPrice) / last.unitPrice) * 100;
+      if (Math.abs(diffPct) < 0.5) {
+        return `<span class="badge mono">Mesmo preço (${formatBRL(last.unitPrice)})</span>`;
+      }
+      if (diffPct > 0) {
+        return `<span class="badge badge-coral mono">▲ +${diffPct.toFixed(1)}% (era ${formatBRL(last.unitPrice)})</span>`;
+      }
+      return `<span class="badge badge-emerald mono">▼ ${diffPct.toFixed(1)}% (era ${formatBRL(last.unitPrice)})</span>`;
+    }
+
+    function handleShopListChange(listId) {
+      userData.activeListId = listId;
+      saveUserData();
+      renderShopView();
+    }
+
+    function toggleItemInCart(itemId) {
+      const active = getActiveList();
+      if (!active) return;
+      const item = active.items.find(i => i.id === itemId);
+      if (!item) return;
+      item.inCart = !item.inCart;
+      saveUserData();
+      renderShopView();
+    }
+
+    function handleShopPriceInput(itemId, rawValue) {
+      const active = getActiveList();
+      if (!active) return;
+      const item = active.items.find(i => i.id === itemId);
+      if (!item) return;
+
+      item.unitPrice = Math.max(0, parseFloat(rawValue) || 0);
+      if (item.unitPrice > 0 && !item.inCart) item.inCart = true;
+
+      saveUserData();
+      updateShopLiveTotals();
+
+      const subtotalEl = document.getElementById(`shop-sub-${itemId}`);
+      if (subtotalEl) subtotalEl.textContent = formatBRL(item.qty * item.unitPrice);
+
+      const badgeEl = document.getElementById(`shop-badge-${itemId}`);
+      if (badgeEl) badgeEl.innerHTML = buildInflationBadgeHTML(item.name, item.unitPrice);
+
+      const cardEl = document.getElementById(`shop-card-${itemId}`);
+      if (cardEl) cardEl.classList.toggle('in-cart', item.inCart);
+
+      const chkEl = document.getElementById(`shop-chk-${itemId}`);
+      if (chkEl) chkEl.classList.toggle('checked', item.inCart);
+    }
+
+    function handleShopQtyInput(itemId, rawValue) {
+      const active = getActiveList();
+      if (!active) return;
+      const item = active.items.find(i => i.id === itemId);
+      if (!item) return;
+
+      item.qty = Math.max(0.1, parseFloat(rawValue) || 1);
+      saveUserData();
+      updateShopLiveTotals();
+
+      const subtotalEl = document.getElementById(`shop-sub-${itemId}`);
+      if (subtotalEl) subtotalEl.textContent = formatBRL(item.qty * item.unitPrice);
+    }
+
+    function updateShopLiveTotals() {
+      const active = getActiveList();
+      if (!active) return;
+
+      const cartTotal = active.items.reduce((sum, i) => sum + (i.inCart ? Number(i.qty) * Number(i.unitPrice || 0) : 0), 0);
+      const inCartCount = active.items.filter(i => i.inCart).length;
+      const budget = Number(active.budget) || 0;
+      const remaining = budget - cartTotal;
+
+      document.getElementById('shop-cart-total').textContent = formatBRL(cartTotal);
+      document.getElementById('shop-budget-display').textContent = formatBRL(budget);
+
+      const remEl = document.getElementById('shop-remaining-display');
+      remEl.textContent = formatBRL(remaining);
+      remEl.className = `font-bold mono ${remaining < 0 ? 'text-coral' : 'text-emerald'}`;
+
+      document.getElementById('shop-progress-count').textContent = `${inCartCount} / ${active.items.length}`;
+
+      const pct = budget > 0 ? Math.min(100, (cartTotal / budget) * 100) : 0;
+      const bar = document.getElementById('shop-budget-bar');
+      bar.style.width = `${pct}%`;
+      if (cartTotal > budget && budget > 0) bar.style.backgroundColor = 'var(--late-fg)';
+      else if (pct > 85) bar.style.backgroundColor = 'var(--pend-fg)';
+      else bar.style.backgroundColor = 'var(--med-accent)';
+    }
+
+    function renderShopView() {
+      const selector = document.getElementById('shop-list-selector');
+      const emptyState = document.getElementById('shop-empty-state');
+      const activeContainer = document.getElementById('shop-active-container');
+      const finishBtn = document.getElementById('btn-finish-shopping');
+
+      if (userData.lists.length === 0) {
+        selector.classList.add('hidden');
+        finishBtn.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        activeContainer.classList.add('hidden');
+        return;
+      }
+
+      selector.classList.remove('hidden');
+      finishBtn.classList.remove('hidden');
+      emptyState.classList.add('hidden');
+      activeContainer.classList.remove('hidden');
+
+      const active = getActiveList();
+      userData.activeListId = active.id;
+
+      selector.innerHTML = userData.lists.map(l =>
+        `<option value="${l.id}" ${l.id === active.id ? 'selected' : ''}>${escapeHTML(l.name)} (${formatMonthRef(l.monthRef)})</option>`
+      ).join('');
+
+      const shopStoreBadge = document.getElementById('shop-store-badge');
+      if (shopStoreBadge) {
+        if (active.store) {
+          shopStoreBadge.textContent = active.store;
+          shopStoreBadge.classList.remove('hidden');
+        } else {
+          shopStoreBadge.classList.add('hidden');
+        }
+      }
+
+      updateShopLiveTotals();
+
+      const searchTerm = normalizeProductName(document.getElementById('shop-search-input').value);
+      const hideChecked = document.getElementById('shop-hide-checked').checked;
+
+      const filtered = active.items.filter(item => {
+        if (hideChecked && item.inCart) return false;
+        if (searchTerm && !normalizeProductName(item.name).includes(searchTerm)) return false;
+        return true;
+      });
+
+      const container = document.getElementById('shop-items-container');
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="card text-sm text-muted" style="text-align: center; padding: 28px;">Nenhum item para exibir com os filtros atuais.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => `
+        <div id="shop-card-${item.id}" class="shop-item-card ${item.inCart ? 'in-cart' : ''}">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3" style="min-width: 0;">
+              <button type="button" id="shop-chk-${item.id}" class="shop-checkbox ${item.inCart ? 'checked' : ''}" onclick="toggleItemInCart('${item.id}')" aria-label="Marcar item no carrinho">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </button>
+              <div style="min-width: 0;">
+                <div class="font-bold" style="font-size: 14px;">${escapeHTML(item.name)}</div>
+                <div id="shop-badge-${item.id}" style="margin-top: 4px;">
+                  ${buildInflationBadgeHTML(item.name, item.unitPrice)}
+                </div>
+              </div>
+            </div>
+            <span class="badge">${escapeHTML(item.category)}</span>
+          </div>
+
+          <div class="shop-inputs-row">
+            <div class="form-group">
+              <label class="form-label text-xs">Qtd (${escapeHTML(item.unit)})</label>
+              <input type="number" class="form-input mono" style="height: 34px;" value="${item.qty}" min="0.1" step="any" oninput="handleShopQtyInput('${item.id}', this.value)" />
+            </div>
+            <div class="form-group">
+              <label class="form-label text-xs">Preço Unitário (R$)</label>
+              <input type="number" class="form-input mono" style="height: 34px;" value="${item.unitPrice || ''}" placeholder="0.00" min="0" step="0.01" oninput="handleShopPriceInput('${item.id}', this.value)" />
+            </div>
+            <div style="text-align: right; min-width: 82px;">
+              <div class="text-xs text-muted">Subtotal</div>
+              <div id="shop-sub-${item.id}" class="font-bold text-teal mono">${formatBRL(item.qty * (item.unitPrice || 0))}</div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openFinishModal() {
+      const active = getActiveList();
+      if (!active) return;
+
+      const boughtItems = active.items.filter(i => i.inCart && Number(i.unitPrice) > 0);
+      if (boughtItems.length === 0) {
+        showToast('Marque ao menos 1 item no carrinho com preço maior que zero antes de finalizar.', 'warning');
+        return;
+      }
+
+      const total = boughtItems.reduce((sum, i) => sum + Number(i.qty) * Number(i.unitPrice), 0);
+      document.getElementById('finish-summary-text').textContent =
+        `Você está registrando ${boughtItems.length} item(ns) no valor total de ${formatBRL(total)} referente a ${formatMonthRef(active.monthRef)}.`;
+      document.getElementById('finish-date').value = getTodayISO();
+      document.getElementById('finish-store-name').value = active.store || '';
+      openModal('modal-finish-shop');
+    }
+
+    function handleFinishShopping(e) {
+      e.preventDefault();
+      const active = getActiveList();
+      if (!active) return;
+
+      const store = document.getElementById('finish-store-name').value.trim();
+      const date = document.getElementById('finish-date').value;
+      const boughtItems = active.items
+        .filter(i => i.inCart && Number(i.unitPrice) > 0)
+        .map(i => ({
+          name: i.name, category: i.category,
+          qty: Number(i.qty), unit: i.unit, unitPrice: Number(i.unitPrice)
+        }));
+
+      const total = boughtItems.reduce((sum, i) => sum + i.qty * i.unitPrice, 0);
+
+      userData.history.unshift({
+        id: generateId('hist'),
+        listName: active.name,
+        monthRef: active.monthRef || date.slice(0, 7),
+        date, store,
+        total: Math.round(total * 100) / 100,
+        items: boughtItems
+      });
+
+      saveUserData();
+      closeModal('modal-finish-shop');
+      showToast(`Compra de ${formatBRL(total)} salva no histórico!`);
+      navigateTo('history');
+    }
+
+    /* ==========================================================================
+       VIEW 3: HISTÓRICO, KPIs & GRÁFICOS NATIVOS EM CANVAS (TEMA CLARO & ESCURO)
+       ========================================================================== */
+    function getThemeColors() {
+      const cs = getComputedStyle(document.documentElement);
+      return {
+        textPrimary: cs.getPropertyValue('--text-primary').trim() || '#161615',
+        textSecondary: cs.getPropertyValue('--text-secondary').trim() || '#575752',
+        textMuted: cs.getPropertyValue('--text-muted').trim() || '#8a8a83',
+        borderSubtle: cs.getPropertyValue('--border-subtle').trim() || '#e4e4df',
+        medAccent: cs.getPropertyValue('--med-accent').trim() || '#0f766e',
+        menAccent: cs.getPropertyValue('--men-accent').trim() || '#3730a3'
+      };
+    }
+
+    function renderHistoryView() {
+      const history = [...userData.history].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      const monthlyMap = {};
+      history.forEach(h => {
+        const key = h.monthRef || (h.date ? h.date.slice(0, 7) : 'Outros');
+        monthlyMap[key] = (monthlyMap[key] || 0) + Number(h.total || 0);
+      });
+      const sortedMonths = Object.keys(monthlyMap).sort();
+
+      if (sortedMonths.length > 0) {
+        const lastKey = sortedMonths[sortedMonths.length - 1];
+        document.getElementById('kpi-last-month').textContent = formatBRL(monthlyMap[lastKey]);
+        document.getElementById('kpi-last-month-label').textContent = formatMonthRef(lastKey);
+
+        const totalAll = sortedMonths.reduce((s, k) => s + monthlyMap[k], 0);
+        document.getElementById('kpi-avg-month').textContent = formatBRL(totalAll / sortedMonths.length);
+        document.getElementById('kpi-months-count').textContent = `${sortedMonths.length} mês(es) registrado(s)`;
+      } else {
+        document.getElementById('kpi-last-month').textContent = 'R$ 0,00';
+        document.getElementById('kpi-last-month-label').textContent = 'Nenhuma compra';
+        document.getElementById('kpi-avg-month').textContent = 'R$ 0,00';
+        document.getElementById('kpi-months-count').textContent = '0 meses';
+      }
+      document.getElementById('kpi-receipts-count').textContent = String(history.length);
+
+      const productSeries = buildProductPriceSeries(history);
+      let topInflation = null;
+      Object.values(productSeries).forEach(series => {
+        if (series.points.length >= 2) {
+          const first = series.points[0].price;
+          const last = series.points[series.points.length - 1].price;
+          if (first > 0) {
+            const pct = ((last - first) / first) * 100;
+            if (!topInflation || pct > topInflation.pct) {
+              topInflation = { name: series.displayName, pct };
+            }
+          }
+        }
+      });
+
+      if (topInflation && topInflation.pct > 0) {
+        document.getElementById('kpi-top-inflation').textContent = `+${topInflation.pct.toFixed(1)}%`;
+        document.getElementById('kpi-top-inflation-item').textContent = topInflation.name;
+      } else {
+        document.getElementById('kpi-top-inflation').textContent = '—';
+        document.getElementById('kpi-top-inflation-item').textContent = 'Compare 2+ meses';
+      }
+
+      const prodSelector = document.getElementById('product-chart-selector');
+      const prevSelected = prodSelector.value;
+      const productKeys = Object.keys(productSeries).sort((a, b) =>
+        productSeries[b].points.length - productSeries[a].points.length || a.localeCompare(b)
+      );
+
+      if (productKeys.length === 0) {
+        prodSelector.innerHTML = `<option value="">Sem produtos</option>`;
+      } else {
+        prodSelector.innerHTML = productKeys.map(k =>
+          `<option value="${escapeHTML(k)}">${escapeHTML(productSeries[k].displayName)} (${productSeries[k].points.length}x)</option>`
+        ).join('');
+        if (prevSelected && productSeries[prevSelected]) prodSelector.value = prevSelected;
+      }
+
+      const receiptsEl = document.getElementById('history-receipts-list');
+      if (history.length === 0) {
+        receiptsEl.innerHTML = `<div class="text-sm text-muted" style="text-align: center; padding: 20px;">Nenhuma compra finalizada ainda. Use o Modo Mercado para registrar suas compras.</div>`;
+      } else {
+        receiptsEl.innerHTML = history.map(h => `
+          <div class="receipt-card">
+            <div class="receipt-header" onclick="toggleReceiptBody('${h.id}')">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold">${escapeHTML(h.store)}</span>
+                  <span class="badge badge-sky mono">${formatMonthRef(h.monthRef)}</span>
+                </div>
+                <div class="text-xs text-muted" style="margin-top: 2px;">
+                  <span class="mono">${formatDateBR(h.date)}</span> • ${escapeHTML(h.listName)} • ${(h.items || []).length} itens
+                </div>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="font-bold text-teal mono">${formatBRL(h.total)}</span>
+                <button type="button" class="btn-icon" style="width: 28px; height: 28px; color: var(--late-fg);" title="Excluir recibo" onclick="deleteReceipt(event, '${h.id}')">✕</button>
+              </div>
+            </div>
+            <div id="receipt-body-${h.id}" class="receipt-body hidden">
+              <table class="receipt-table">
+                <thead>
+                  <tr>
+                    <th>Produto</th>
+                    <th class="num">Qtd</th>
+                    <th class="num">Unit.</th>
+                    <th class="num">Subtotal</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${(h.items || []).map(it => `
+                    <tr>
+                      <td>${escapeHTML(it.name)}</td>
+                      <td class="num">${it.qty} ${escapeHTML(it.unit)}</td>
+                      <td class="num">${formatBRL(it.unitPrice)}</td>
+                      <td class="num font-semibold">${formatBRL(it.qty * it.unitPrice)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      requestAnimationFrame(() => {
+        drawMonthlySpendChart(sortedMonths, monthlyMap);
+        renderProductPriceChart();
+      });
+    }
+
+    function toggleReceiptBody(id) {
+      document.getElementById(`receipt-body-${id}`).classList.toggle('hidden');
+    }
+
+    async function deleteReceipt(event, receiptId) {
+      event.stopPropagation();
+      const confirmed = await showConfirmDialog('Excluir Recibo', 'Remover esta compra do histórico?');
+      if (!confirmed) return;
+      userData.history = userData.history.filter(h => h.id !== receiptId);
+      saveUserData();
+      renderHistoryView();
+      showToast('Recibo excluído.');
+    }
+
+    function buildProductPriceSeries(history) {
+      const chron = [...history].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      const map = {};
+      chron.forEach(h => {
+        (h.items || []).forEach(it => {
+          const key = normalizeProductName(it.name);
+          if (!key || !it.unitPrice) return;
+          if (!map[key]) map[key] = { displayName: it.name, points: [] };
+          map[key].points.push({ label: formatMonthRef(h.monthRef), price: Number(it.unitPrice) });
+        });
+      });
+      return map;
+    }
+
+    function prepareHiDPICanvas(canvas) {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(200, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(160, Math.floor(rect.height * dpr));
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, width: rect.width, height: rect.height };
+    }
+
+    function drawMonthlySpendChart(months, monthlyMap) {
+      const canvas = document.getElementById('chart-monthly-spend');
+      if (!canvas) return;
+      const { ctx, width, height } = prepareHiDPICanvas(canvas);
+      const colors = getThemeColors();
+      ctx.clearRect(0, 0, width, height);
+
+      if (months.length === 0) {
+        ctx.fillStyle = colors.textMuted;
+        ctx.font = '12.5px "Plus Jakarta Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Finalize compras para visualizar o gráfico mensal.', width / 2, height / 2);
+        return;
+      }
+
+      const values = months.map(m => monthlyMap[m]);
+      const maxVal = Math.max(...values, 100) * 1.18;
+      const pad = { top: 28, right: 16, bottom: 32, left: 16 };
+      const chartW = width - pad.left - pad.right;
+      const chartH = height - pad.top - pad.bottom;
+
+      ctx.strokeStyle = colors.borderSubtle;
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 3; i++) {
+        const y = pad.top + (chartH / 3) * i;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(width - pad.right, y);
+        ctx.stroke();
+      }
+
+      const barSlot = chartW / months.length;
+      const barW = Math.min(44, barSlot * 0.52);
+
+      months.forEach((m, idx) => {
+        const val = monthlyMap[m];
+        const barH = (val / maxVal) * chartH;
+        const x = pad.left + idx * barSlot + (barSlot - barW) / 2;
+        const y = pad.top + chartH - barH;
+
+        ctx.fillStyle = colors.medAccent;
+        ctx.beginPath();
+        ctx.roundRect(x, y, barW, barH, [5, 5, 0, 0]);
+        ctx.fill();
+
+        ctx.fillStyle = colors.textPrimary;
+        ctx.font = '600 11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(formatBRL(val), x + barW / 2, y - 7);
+
+        ctx.fillStyle = colors.textSecondary;
+        ctx.font = '500 11px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText(formatMonthRef(m), x + barW / 2, height - 10);
+      });
+    }
+
+    function renderProductPriceChart() {
+      const canvas = document.getElementById('chart-product-price');
+      if (!canvas) return;
+      const { ctx, width, height } = prepareHiDPICanvas(canvas);
+      const colors = getThemeColors();
+      ctx.clearRect(0, 0, width, height);
+
+      const key = document.getElementById('product-chart-selector').value;
+      const seriesMap = buildProductPriceSeries(userData.history);
+      const series = seriesMap[key];
+      const subtitle = document.getElementById('product-trend-subtitle');
+
+      if (!series || series.points.length === 0) {
+        subtitle.textContent = 'Selecione um item para ver a variação';
+        ctx.fillStyle = colors.textMuted;
+        ctx.font = '12.5px "Plus Jakarta Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Sem dados de preço para exibir.', width / 2, height / 2);
+        return;
+      }
+
+      const pts = series.points;
+      if (pts.length >= 2) {
+        const first = pts[0].price;
+        const last = pts[pts.length - 1].price;
+        const diff = ((last - first) / first) * 100;
+        subtitle.textContent = `Variação total: ${diff >= 0 ? '+' : ''}${diff.toFixed(1)}% (${formatBRL(first)} → ${formatBRL(last)})`;
+      } else {
+        subtitle.textContent = `Preço registrado: ${formatBRL(pts[0].price)} (${pts[0].label})`;
+      }
+
+      const prices = pts.map(p => p.price);
+      const minP = Math.min(...prices) * 0.88;
+      const maxP = Math.max(...prices) * 1.12;
+      const range = Math.max(maxP - minP, 1);
+
+      const pad = { top: 28, right: 26, bottom: 32, left: 26 };
+      const chartW = width - pad.left - pad.right;
+      const chartH = height - pad.top - pad.bottom;
+
+      ctx.strokeStyle = colors.borderSubtle;
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 3; i++) {
+        const y = pad.top + (chartH / 3) * i;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(width - pad.right, y);
+        ctx.stroke();
+      }
+
+      const coords = pts.map((p, idx) => {
+        const x = pts.length === 1 ? width / 2 : pad.left + (idx / (pts.length - 1)) * chartW;
+        const y = pad.top + chartH - ((p.price - minP) / range) * chartH;
+        return { x, y, ...p };
+      });
+
+      if (coords.length > 1) {
+        ctx.strokeStyle = colors.menAccent;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        coords.forEach((c, idx) => {
+          if (idx === 0) ctx.moveTo(c.x, c.y);
+          else ctx.lineTo(c.x, c.y);
+        });
+        ctx.stroke();
+      }
+
+      coords.forEach(c => {
+        ctx.fillStyle = colors.menAccent;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = colors.textPrimary;
+        ctx.font = '600 11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(formatBRL(c.price), c.x, c.y - 10);
+
+        ctx.fillStyle = colors.textSecondary;
+        ctx.font = '500 11px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText(c.label, c.x, height - 10);
+      });
+    }
+
+    /* ==========================================================================
+       BACKUP & RESTAURAÇÃO JSON
+       ========================================================================== */
+    function openBackupModal() { openModal('modal-backup'); }
+
+    function exportBackupJSON() {
+      if (!currentUser) return;
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        user: { name: currentUser.name, email: currentUser.email },
+        data: userData
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `mercadotrack_backup_${getTodayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON baixado com sucesso!');
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const imported = parsed.data || parsed;
+          if (!Array.isArray(imported.lists) || !Array.isArray(imported.history)) {
+            throw new Error('Estrutura de arquivo inválida.');
+          }
+          userData = {
+            lists: imported.lists,
+            history: imported.history,
+            activeListId: imported.activeListId || imported.lists[0]?.id || null
+          };
+          saveUserData();
+          closeModal('modal-backup');
+          navigateTo(currentView);
+          showToast('Backup restaurado com sucesso!');
+        } catch {
+          showToast('Arquivo JSON inválido ou corrompido.', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    window.addEventListener('resize', () => {
+      if (currentView === 'history') renderHistoryView();
+    });
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      updateSyncStatusUI();
+      try {
+        const sessionRaw = localStorage.getItem(STORAGE_KEYS.SESSION);
+        if (sessionRaw) {
+          const sessionUser = JSON.parse(sessionRaw);
+          if (sessionUser && sessionUser.id) {
+            if (isSheetsConfigured()) {
+              await startUserSession(sessionUser, true);
+              return;
+            }
+            const users = getStoredUsers();
+            const user = users.find(u => u.id === sessionUser.id);
+            if (user) {
+              await startUserSession(user, false);
+              return;
+            }
+          }
+        }
+      } catch {}
+    });
+  </script>
+</body>
+</html>
